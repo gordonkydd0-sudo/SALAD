@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lyssie's Salad Showdown 🥗</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; background:#2b1d16; touch-action:none;
+    font-family:'Segoe UI', system-ui, sans-serif; -webkit-user-select:none; user-select:none; }
+  #c { display:block; width:100%; height:100%; touch-action:none; }
+  #hud { position:fixed; top:0; left:0; right:0; padding:8px 10px; display:none;
+    pointer-events:none; color:#3a2a1a; z-index:5; }
+  #hudTop { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #lvlName { font-weight:800; font-size:14px; background:rgba(255,255,255,.75);
+    padding:4px 10px; border-radius:12px; white-space:nowrap; }
+  #hearts { font-size:16px; letter-spacing:2px; }
+  #score { font-weight:800; font-size:16px; background:rgba(255,255,255,.75);
+    padding:4px 10px; border-radius:12px; }
+  #recipe { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; }
+  .ri { background:rgba(255,255,255,.8); border-radius:12px; padding:3px 8px;
+    font-size:14px; font-weight:700; }
+  .ri.done { background:rgba(140,220,120,.85); text-decoration:none; }
+  #banner { position:fixed; top:22%; left:0; right:0; text-align:center; z-index:6;
+    pointer-events:none; font-weight:800; font-size:17px; color:#fff;
+    text-shadow:0 2px 6px rgba(0,0,0,.5); opacity:0; transition:opacity .4s; padding:0 20px; }
+  #overlay { position:fixed; inset:0; z-index:10; display:flex; align-items:center;
+    justify-content:center; background:rgba(35,20,10,.78); }
+  #panel { text-align:center; color:#fff; padding:26px 22px; max-width:340px; width:88%;
+    background:linear-gradient(160deg,#3f7d44,#2c5a33); border-radius:24px;
+    box-shadow:0 12px 40px rgba(0,0,0,.5); border:3px solid #8fd478; }
+  #panel h1 { font-size:26px; margin-bottom:6px; }
+  #panel h2 { font-size:20px; margin-bottom:6px; }
+  #panel p { font-size:14px; line-height:1.5; margin:8px 0; opacity:.95; }
+  #panel .big { font-size:44px; margin:4px 0; }
+  #panel button { margin-top:12px; font-size:18px; font-weight:800; color:#3a2a1a;
+    background:linear-gradient(180deg,#ffe66d,#ffc93c); border:none; border-radius:16px;
+    padding:12px 28px; cursor:pointer; box-shadow:0 4px 0 #b8860b; touch-action:manipulation; }
+  #panel button:active { transform:translateY(3px); box-shadow:0 1px 0 #b8860b; }
+  #panel button.alt { background:linear-gradient(180deg,#bfe9ff,#7fc9ef); box-shadow:0 4px 0 #3a7ca5;
+    font-size:15px; padding:10px 20px; margin-left:8px; }
+  #panel .stats { font-size:13px; background:rgba(0,0,0,.22); border-radius:12px;
+    padding:8px 10px; margin-top:8px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="hudTop">
+    <span id="lvlName"></span>
+    <span id="hearts"></span>
+    <span id="score">0</span>
+  </div>
+  <div id="recipe"></div>
+</div>
+
+<div id="banner"></div>
+
+<div id="overlay"><div id="panel"></div></div>
+
+<script>
+'use strict';
+// ============================== SETUP =====================================
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const hud = document.getElementById('hud'), overlay = document.getElementById('overlay'),
+      panel = document.getElementById('panel'), bannerEl = document.getElementById('banner'),
+      heartsEl = document.getElementById('hearts'), scoreEl = document.getElementById('score'),
+      recipeEl = document.getElementById('recipe'), lvlNameEl = document.getElementById('lvlName');
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function emoji(ch, x, y, size, rot) {
+  ctx.save(); ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.font = size + 'px ' + EMOJI_FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, 0, 0); ctx.restore();
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+// ============================== AUDIO =====================================
+let AC = null;
+function initAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(freq, dur, type, vol, delay) {
+  if (!AC) return;
+  const t = AC.currentTime + (delay || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol || 0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  catch()  { tone(660, 0.08, 'square', 0.10); tone(990, 0.10, 'square', 0.08, 0.06); },
+  bad()    { tone(160, 0.25, 'sawtooth', 0.12); },
+  star()   { [880,1100,1320].forEach((f,i)=>tone(f,0.1,'triangle',0.1,i*0.07)); },
+  bonk()   { tone(300, 0.08, 'square', 0.14); tone(150, 0.18, 'square', 0.12, 0.05); },
+  splat()  { tone(110, 0.35, 'sawtooth', 0.16); tone(70, 0.4, 'sine', 0.14, 0.05); },
+  block()  { tone(440, 0.09, 'triangle', 0.12); tone(550, 0.1, 'triangle', 0.1, 0.07); },
+  arf()    { tone(220, 0.12, 'sawtooth', 0.12); tone(190, 0.14, 'sawtooth', 0.12, 0.16); },
+  fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.16,'triangle',0.12,i*0.12)); },
+  lose()   { [400,330,260,180].forEach((f,i)=>tone(f,0.2,'sawtooth',0.1,i*0.15)); }
+};
+
+// ============================== GAME DATA =================================
+const ING = {
+  lettuce:{e:'🥬',n:'Lettuce'}, tomato:{e:'🍅',n:'Tomato'}, cucumber:{e:'🥒',n:'Cucumber'},
+  carrot:{e:'🥕',n:'Carrot'}, onion:{e:'🧅',n:'Onion'}, olive:{e:'🫒',n:'Olives'},
+  corn:{e:'🌽',n:'Corn'}, pepper:{e:'🫑',n:'Pepper'}, avocado:{e:'🥑',n:'Avocado'},
+  cheese:{e:'🧀',n:'Feta'}
+};
+const ALL_ING = Object.keys(ING);
+const LEVELS = [
+  { name:'Garden Salad',    recipe:{lettuce:3, tomato:2},                                     fall:150, spawn:0.95, mayoMin:7,  mayoMax:10, shots:1, blob:180 },
+  { name:'Greek Salad',     recipe:{tomato:3, cucumber:2, onion:2, olive:2},                  fall:170, spawn:0.88, mayoMin:6,  mayoMax:9,  shots:1, blob:205 },
+  { name:'Rainbow Crunch',  recipe:{lettuce:2, carrot:3, corn:2, pepper:2},                   fall:190, spawn:0.82, mayoMin:5,  mayoMax:8,  shots:2, blob:225 },
+  { name:'Avocado Dream',   recipe:{avocado:3, lettuce:3, tomato:2, cheese:2},                fall:212, spawn:0.76, mayoMin:5,  mayoMax:7,  shots:2, blob:250 },
+  { name:'The Big Boss Bowl',recipe:{lettuce:3, tomato:3, cucumber:2, carrot:2, avocado:2, olive:2}, fall:235, spawn:0.70, mayoMin:4, mayoMax:6, shots:3, blob:275 }
+];
+
+// ============================== STATE =====================================
+let state = 'menu';         // menu | play | between | over | win
+let lvlIdx = 0, score = 0, hearts = 3, combo = 0;
+let need = {};              // remaining counts for current recipe
+let fallers = [], blobs = [], parts = [], texts = [];
+let bowl = { x: 0, tx: 0 };
+let bowlContents = [];
+let mayo = {}, neil = {};
+let spawnT = 0, shake = 0, splatFlash = 0, elapsed = 0;
+let stats = { bonks:0, blocked:0, fish:0, splats:0 };
+let dragging = false, neilIntroShown = false;
+
+function L() { return LEVELS[lvlIdx]; }
+
+function resetMayo() {
+  mayo = { active:false, timer: rand(L().mayoMin, L().mayoMax) + 2, state:'', x:0, y:0,
+           side:1, t:0, shotsLeft:0, shotT:0, rot:0, vy:0 };
+}
+function resetNeil() {
+  neil = { active:false, timer: rand(12, 18), x:0, dir:1, state:'in', stayT:0, bob:0, feedCd:0, happy:0 };
+}
+function startLevel(i) {
+  lvlIdx = i;
+  need = Object.assign({}, L().recipe);
+  fallers = []; blobs = []; parts = []; texts = [];
+  bowlContents = []; combo = 0; spawnT = 0.4; shake = 0; splatFlash = 0;
+  bowl.x = bowl.tx = W / 2;
+  resetMayo(); resetNeil();
+  updateHud();
+  lvlNameEl.textContent = '🥗 ' + L().name + '  (' + (i+1) + '/' + LEVELS.length + ')';
+  state = 'play';
+  overlay.style.display = 'none';
+  hud.style.display = 'block';
+}
+
+// ============================== HUD =======================================
+function updateHud() {
+  scoreEl.textContent = score;
+  heartsEl.textContent = '❤️'.repeat(hearts) + '🖤'.repeat(Math.max(0, 3 - hearts));
+  let html = '';
+  for (const k in L().recipe) {
+    const left = need[k];
+    html += '<span class="ri' + (left === 0 ? ' done' : '') + '">' +
+            ING[k].e + (left === 0 ? ' ✓' : ' ×' + left) + '</span>';
+  }
+  recipeEl.innerHTML = html;
+}
+let bannerT = null;
+function banner(msg, ms) {
+  bannerEl.textContent = msg;
+  bannerEl.style.opacity = 1;
+  clearTimeout(bannerT);
+  bannerT = setTimeout(() => bannerEl.style.opacity = 0, ms || 2600);
+}
+function floatText(str, x, y, col, size) {
+  texts.push({ str, x, y, vy: -55, life: 1.1, col: col || '#fff', size: size || 20 });
+}
+function burst(x, y, col, n, spd) {
+  for (let i = 0; i < (n || 10); i++) {
+    const a = Math.random() * Math.PI * 2, s = rand(40, spd || 160);
+    parts.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 40, life: rand(0.4, 0.8), col });
+  }
+}
+
+// ============================== SCREENS ===================================
+function showMenu() {
+  state = 'menu'; hud.style.display = 'none'; overlay.style.display = 'flex';
+  panel.innerHTML =
+    '<div class="big">🥗</div><h1>Lyssie\'s Salad Showdown</h1>' +
+    '<p>Help <b>Lyssie</b> build the perfect salad — and keep <b>Mayo Man</b> 🦹 from squirting mayonnaise all over it!</p>' +
+    '<p>👆 <b>Drag</b> to move the bowl &amp; catch ingredients<br>' +
+    '👊 <b>Tap Mayo Man</b> to bop him away<br>' +
+    '🦭 <b>Tap Neil the Seal</b> to toss him a fish<br>' +
+    '🧦 Don\'t catch socks. Obviously.</p>' +
+    '<button id="btnStart">START COOKING 🍴</button>';
+  document.getElementById('btnStart').onclick = () => { initAudio(); score = 0; hearts = 3;
+    stats = { bonks:0, blocked:0, fish:0, splats:0 }; neilIntroShown = false; startLevel(0); };
+}
+function showBetween() {
+  state = 'between'; overlay.style.display = 'flex';
+  sfx.fanfare();
+  if (hearts < 3) hearts++;
+  const next = LEVELS[lvlIdx + 1];
+  let rec = '';
+  for (const k in next.recipe) rec += ING[k].e + '×' + next.recipe[k] + '  ';
+  panel.innerHTML =
+    '<div class="big">🥗✨</div><h2>' + L().name + ' complete!</h2>' +
+    '<p>Mayo-free and magnificent. +250 bonus!</p>' +
+    '<p>Next up: <b>' + next.name + '</b><br>' + rec + '</p>' +
+    '<button id="btnNext">NEXT SALAD ▶</button>';
+  score += 250; updateHud();
+  document.getElementById('btnNext').onclick = () => startLevel(lvlIdx + 1);
+}
+function showGameOver() {
+  state = 'over'; overlay.style.display = 'flex';
+  sfx.lose(); vibrate([80, 60, 80]);
+  panel.innerHTML =
+    '<div class="big">🧴😱</div><h2>Salad Ruined!</h2>' +
+    '<p>Mayo Man got the salad... Lyssie is devastated.</p>' +
+    '<div class="stats">Score: <b>' + score + '</b> · Bonks: ' + stats.bonks +
+    ' · Neil blocks: ' + stats.blocked + '</div>' +
+    '<button id="btnRetry">TRY AGAIN 💪</button><button class="alt" id="btnShare2">SHARE 📤</button>';
+  document.getElementById('btnRetry').onclick = () => { hearts = 3; startLevel(lvlIdx); };
+  document.getElementById('btnShare2').onclick = share;
+}
+function showWin() {
+  state = 'win'; overlay.style.display = 'flex';
+  sfx.fanfare(); setTimeout(() => sfx.fanfare(), 500);
+  panel.innerHTML =
+    '<div class="big">👩‍🍳🏆</div><h1>SALAD MASTER!</h1>' +
+    '<p>Lyssie made every salad and Mayo Man slinks away, un-squeezed. Neil the Seal gives you a round of appla... flippers.</p>' +
+    '<div class="stats">Final score: <b>' + score + '</b><br>' +
+    'Mayo Men bonked: ' + stats.bonks + ' · Blobs Neil blocked: ' + stats.blocked +
+    ' · Fish fed to Neil: ' + stats.fish + '</div>' +
+    '<button id="btnAgain">PLAY AGAIN 🔁</button><button class="alt" id="btnShare">SHARE 📤</button>';
+  document.getElementById('btnAgain').onclick = showMenu;
+  document.getElementById('btnShare').onclick = share;
+}
+function share() {
+  const text = 'I scored ' + score + ' in Lyssie\'s Salad Showdown 🥗 — kept Mayo Man away from the salad (with help from Neil the Seal 🦭). Can you beat me?';
+  if (navigator.share) navigator.share({ text }).catch(() => {});
+  else if (navigator.clipboard) { navigator.clipboard.writeText(text); banner('📋 Score copied — paste it to your friends!'); }
+}
+
+// ============================== SPAWNING ==================================
+function neededTypes() { return Object.keys(need).filter(k => need[k] > 0); }
+function spawnFaller() {
+  const r = Math.random(), needs = neededTypes();
+  let type, kind = 'ing';
+  if (r < 0.08) { kind = 'sock'; type = 'sock'; }
+  else if (r < 0.13) { kind = 'star'; type = 'star'; }
+  else if (r < 0.72 && needs.length) type = pick(needs);
+  else type = pick(ALL_ING);
+  fallers.push({
+    kind, type, x: rand(30, W - 30), y: -30,
+    vy: L().fall * rand(0.85, 1.15), wob: rand(0, 6.28), rot: rand(-0.3, 0.3)
+  });
+}
+
+// ============================== MAYO MAN ==================================
+function spawnMayo() {
+  mayo.active = true;
+  mayo.side = Math.random() < 0.5 ? -1 : 1;
+  mayo.y = rand(H * 0.16, H * 0.45);
+  mayo.x = mayo.side === -1 ? -60 : W + 60;
+  mayo.state = 'enter'; mayo.t = 0; mayo.rot = 0;
+  mayo.shotsLeft = L().shots;
+}
+function mayoTargetX() { return mayo.side === -1 ? 58 : W - 58; }
+function updateMayo(dt) {
+  if (!mayo.active) {
+    mayo.timer -= dt;
+    if (mayo.timer <= 0) spawnMayo();
+    return;
+  }
+  mayo.t += dt;
+  if (mayo.state === 'enter') {
+    mayo.x += (mayoTargetX() - mayo.x) * Math.min(1, dt * 5);
+    if (Math.abs(mayo.x - mayoTargetX()) < 4) { mayo.state = 'aim'; mayo.t = 0; }
+  } else if (mayo.state === 'aim') {
+    if (mayo.t > 1.15) { mayo.state = 'fire'; mayo.t = 0; mayo.shotT = 0; }
+  } else if (mayo.state === 'fire') {
+    mayo.shotT -= dt;
+    if (mayo.shotsLeft > 0 && mayo.shotT <= 0) {
+      fireBlob(); mayo.shotsLeft--; mayo.shotT = 0.5;
+    }
+    if (mayo.shotsLeft <= 0 && mayo.shotT < 0.2) { mayo.state = 'leave'; }
+  } else if (mayo.state === 'leave') {
+    mayo.x += (mayo.side === -1 ? -300 : 300) * dt;
+    if (mayo.x < -70 || mayo.x > W + 70) { mayo.active = false; resetMayo(); }
+  } else if (mayo.state === 'bonked') {
+    mayo.vy += 900 * dt;
+    mayo.y += mayo.vy * dt;
+    mayo.x += (mayo.side === -1 ? -170 : 170) * dt;
+    mayo.rot += 9 * dt;
+    if (mayo.y > H + 80) { mayo.active = false; resetMayo(); }
+  }
+}
+function fireBlob() {
+  const bx = bowl.x + rand(-18, 18), by = H - 100;
+  const dx = bx - mayo.x, dy = by - mayo.y;
+  const d = Math.hypot(dx, dy) || 1, s = L().blob;
+  blobs.push({ x: mayo.x + (mayo.side === -1 ? 22 : -22), y: mayo.y, vx: dx / d * s, vy: dy / d * s });
+  tone && sfx.bad();
+}
+function bonkMayo(px, py) {
+  if (!mayo.active || mayo.state === 'bonked') return false;
+  if (Math.hypot(px - mayo.x, py - mayo.y) < 52) {
+    mayo.state = 'bonked'; mayo.vy = -330; mayo.t = 0;
+    score += 75; stats.bonks++; combo = 0;
+    floatText('BONK! +75', mayo.x, mayo.y - 40, '#ffe66d', 24);
+    burst(mayo.x, mayo.y, '#ffd23c', 14, 200);
+    sfx.bonk(); vibrate(40); updateHud();
+    return true;
+  }
+  return false;
+}
+
+// ============================== NEIL THE SEAL =============================
+function updateNeil(dt) {
+  neil.feedCd = Math.max(0, neil.feedCd - dt);
+  neil.happy = Math.max(0, neil.happy - dt);
+  if (!neil.active) {
+    neil.timer -= dt;
+    if (neil.timer <= 0) {
+      neil.active = true; neil.state = 'in';
+      neil.dir = Math.random() < 0.5 ? 1 : -1;
+      neil.x = neil.dir === 1 ? -70 : W + 70;
+      neil.stayT = rand(8, 12);
+      if (!neilIntroShown) {
+        banner('🦭 NEIL THE SEAL has waddled in! He blocks mayo like he blocks traffic. Tap him for a fish treat!', 4200);
+        neilIntroShown = true;
+      } else banner('🦭 Neil is back on mayo patrol!', 2200);
+      sfx.arf();
+    }
+    return;
+  }
+  neil.bob += dt * 7;
+  if (neil.state === 'in') {
+    neil.x += neil.dir * 120 * dt;
+    const target = neil.dir === 1 ? W * 0.5 + rand(-40, 40) : W * 0.5;
+    if ((neil.dir === 1 && neil.x >= W * 0.5) || (neil.dir === -1 && neil.x <= W * 0.5)) neil.state = 'stay';
+  } else if (neil.state === 'stay') {
+    neil.stayT -= dt;
+    neil.x += Math.sin(neil.bob * 0.4) * 22 * dt;
+    if (neil.stayT <= 0) neil.state = 'out';
+  } else if (neil.state === 'out') {
+    neil.x += neil.dir * 140 * dt;
+    if (neil.x < -80 || neil.x > W + 80) { neil.active = false; neil.timer = rand(16, 26); }
+  }
+}
+function neilY() { return H - 78; }
+function feedNeil(px, py) {
+  if (!neil.active || neil.feedCd > 0) return false;
+  if (Math.hypot(px - neil.x, py - neilY()) < 62) {
+    neil.feedCd = 1.6; neil.happy = 1.4;
+    score += 50; stats.fish++;
+    floatText('🐟 +50', neil.x, neilY() - 60, '#9be7ff', 22);
+    burst(neil.x, neilY() - 30, '#9be7ff', 8, 130);
+    sfx.arf(); vibrate(25); updateHud();
+    return true;
+  }
+  return false;
+}
+
+// ============================== UPDATE ====================================
+function update(dt) {
+  elapsed += dt;
+  shake = Math.max(0, shake - dt * 3);
+  splatFlash = Math.max(0, splatFlash - dt);
+  bowl.x += (bowl.tx - bowl.x) * Math.min(1, dt * 14);
+  bowl.x = Math.max(45, Math.min(W - 45, bowl.x));
+
+  // spawn ingredients
+  spawnT -= dt;
+  if (spawnT <= 0) { spawnFaller(); spawnT = L().spawn * rand(0.8, 1.2); }
+
+  // fallers
+  const bowlY = H - 100;
+  for (let i = fallers.length - 1; i >= 0; i--) {
+    const f = fallers[i];
+    f.y += f.vy * dt;
+    f.wob += dt * 3;
+    f.x += Math.sin(f.wob) * 12 * dt;
+    if (f.y > bowlY - 8 && f.y < bowlY + 30 && Math.abs(f.x - bowl.x) < 55) {
+      fallers.splice(i, 1); catchItem(f); continue;
+    }
+    if (f.y > H + 30) {
+      if (f.kind === 'ing' && need[f.type] > 0 && combo > 0) { combo = 0; }
+      fallers.splice(i, 1);
+    }
+  }
+
+  updateMayo(dt);
+  updateNeil(dt);
+
+  // mayo blobs
+  for (let i = blobs.length - 1; i >= 0; i--) {
+    const b = blobs[i];
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    // Neil blocks!
+    if (neil.active && Math.hypot(b.x - neil.x, b.y - neilY()) < 58) {
+      blobs.splice(i, 1);
+      score += 25; stats.blocked++;
+      floatText('BLOCKED! 🦭 +25', neil.x, neilY() - 70, '#c8f7c5', 20);
+      burst(b.x, b.y, '#fffdf5', 10, 140);
+      neil.happy = 1.2; sfx.block(); updateHud();
+      continue;
+    }
+    // hits bowl
+    if (Math.hypot(b.x - bowl.x, b.y - (H - 100)) < 52) {
+      blobs.splice(i, 1); mayoHit(); continue;
+    }
+    if (b.y > H - 14) { burst(b.x, H - 16, '#fffdf5', 6, 90); blobs.splice(i, 1); continue; }
+    if (b.x < -30 || b.x > W + 30 || b.y < -30) blobs.splice(i, 1);
+  }
+
+  // particles & texts
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt;
+    if (p.life <= 0) parts.splice(i, 1);
+  }
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const t = texts[i];
+    t.life -= dt; t.y += t.vy * dt;
+    if (t.life <= 0) texts.splice(i, 1);
+  }
+}
+
+function catchItem(f) {
+  if (f.kind === 'sock') {
+    score = Math.max(0, score - 30); combo = 0;
+    floatText('EW! A SOCK! -30', bowl.x, H - 150, '#ff8c8c', 20);
+    burst(bowl.x, H - 110, '#b0a8a0', 8, 120);
+    sfx.bad(); vibrate(60); updateHud();
+    return;
+  }
+  if (f.kind === 'star') {
+    score += 100;
+    floatText('⭐ GOLDEN CROUTON +100', bowl.x, H - 150, '#ffe66d', 19);
+    burst(bowl.x, H - 110, '#ffe66d', 14, 180);
+    sfx.star(); vibrate(30); updateHud();
+    return;
+  }
+  bowlContents.push(ING[f.type].e);
+  if (bowlContents.length > 12) bowlContents.shift();
+  if (need[f.type] > 0) {
+    need[f.type]--;
+    combo++;
+    const pts = 20 + Math.min(combo, 8) * 5;
+    score += pts;
+    floatText('+' + pts + (combo >= 3 ? '  x' + combo + ' combo!' : ''), bowl.x, H - 150,
+      combo >= 3 ? '#8fd478' : '#fff', combo >= 3 ? 22 : 18);
+    sfx.catch(); vibrate(15);
+    updateHud();
+    if (neededTypes().length === 0) { setTimeout(showBetweenOrWin, 450); }
+  } else {
+    score += 5;
+    floatText('+5 (extra)', bowl.x, H - 145, '#ddd', 15);
+    sfx.catch(); updateHud();
+  }
+}
+function showBetweenOrWin() {
+  if (state !== 'play') return;
+  if (lvlIdx >= LEVELS.length - 1) showWin(); else showBetween();
+}
+function mayoHit() {
+  hearts--; stats.splats++;
+  shake = 1; splatFlash = 0.9; combo = 0;
+  floatText('SPLAT! 😱', bowl.x, H - 170, '#fff', 30);
+  burst(bowl.x, H - 100, '#fffdf5', 22, 240);
+  sfx.splat(); vibrate([70, 40, 70]);
+  updateHud();
+  if (hearts <= 0) setTimeout(() => { if (state === 'play') showGameOver(); }, 500);
+  else banner('🧴 Mayo hit the salad! ' + hearts + (hearts === 1 ? ' heart' : ' hearts') + ' left!', 1800);
+}
+
+// ============================== DRAW ======================================
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-6, 6) * shake, rand(-5, 5) * shake);
+
+  // background — warm kitchen
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#ffe3c2'); g.addColorStop(0.65, '#ffd9b8'); g.addColorStop(1, '#f2b98a');
+  ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+  // tiles
+  ctx.strokeStyle = 'rgba(180,120,70,0.12)'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 46) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - 64); ctx.stroke(); }
+  for (let y = 60; y < H - 64; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // counter
+  ctx.fillStyle = '#a9713f'; ctx.fillRect(-10, H - 64, W + 20, 74);
+  ctx.fillStyle = '#8d5a2e'; ctx.fillRect(-10, H - 64, W + 20, 8);
+
+  // fallers
+  for (const f of fallers) {
+    const ch = f.kind === 'sock' ? '🧦' : f.kind === 'star' ? '⭐' : ING[f.type].e;
+    emoji(ch, f.x, f.y, 34, Math.sin(f.wob) * 0.25 + f.rot);
+  }
+
+  // Neil the Seal
+  if (neil.active) {
+    const ny = neilY() + Math.abs(Math.sin(neil.bob)) * -8;
+    emoji('🦭', neil.x, ny, 64, neil.dir === -1 ? -0.06 : 0.06);
+    if (neil.happy > 0) emoji('🐟', neil.x + 34, ny - 34, 22, 0.4);
+    if (neil.happy > 0.6) emoji('💕', neil.x - 30, ny - 44, 18, -0.2);
+  }
+
+  // Mayo Man
+  if (mayo.active) {
+    if (mayo.state === 'aim') {
+      // telegraph line
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.setLineDash([6, 8]); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mayo.x, mayo.y); ctx.lineTo(bowl.x, H - 100); ctx.stroke();
+      ctx.restore();
+      emoji('⚠️', mayo.x, mayo.y - 52, 26, Math.sin(elapsed * 12) * 0.15);
+    }
+    emoji('🦹', mayo.x, mayo.y, 52, mayo.rot);
+    emoji('🧴', mayo.x + (mayo.side === -1 ? 26 : -26), mayo.y + 6, 26,
+          mayo.rot + (mayo.side === -1 ? 0.5 : -0.5));
+  }
+
+  // mayo blobs
+  for (const b of blobs) {
+    ctx.fillStyle = 'rgba(255,253,240,0.5)';
+    ctx.beginPath(); ctx.arc(b.x - b.vx * 0.03, b.y - b.vy * 0.03, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fffdf0';
+    ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Lyssie + bowl
+  const bx = bowl.x, by = H - 100;
+  emoji('👩‍🍳', bx, H - 38, 54);
+  // bowl
+  ctx.fillStyle = '#e3573d';
+  ctx.beginPath(); ctx.ellipse(bx, by + 12, 56, 26, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c74430';
+  ctx.beginPath(); ctx.ellipse(bx, by + 4, 56, 16, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#7c2d1e';
+  ctx.beginPath(); ctx.ellipse(bx, by + 2, 48, 11, 0, 0, 7); ctx.fill();
+  // contents
+  bowlContents.forEach((e, i) => {
+    const col = i % 6, row = Math.floor(i / 6);
+    emoji(e, bx - 35 + col * 14, by + 2 - row * 8, 16, (i * 37) % 3 * 0.3 - 0.3);
+  });
+  if (splatFlash > 0) {
+    ctx.globalAlpha = Math.min(1, splatFlash);
+    emoji('🧴', bx, by - 30, 30, -0.4);
+    ctx.fillStyle = '#fffdf0';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(bx + Math.sin(i * 2.4) * 34, by - 4 + Math.cos(i * 1.7) * 10, 9 + (i % 3) * 4, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // particles
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.life * 1.6);
+    ctx.fillStyle = p.col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // floating texts
+  for (const t of texts) {
+    ctx.globalAlpha = Math.min(1, t.life * 2);
+    ctx.font = '800 ' + t.size + 'px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 4;
+    ctx.strokeText(t.str, t.x, t.y);
+    ctx.fillStyle = t.col; ctx.fillText(t.str, t.x, t.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ============================== INPUT =====================================
+function ptr(e) { return { x: e.clientX, y: e.clientY }; }
+cv.addEventListener('pointerdown', e => {
+  initAudio();
+  if (state !== 'play') return;
+  const p = ptr(e);
+  const tapped = bonkMayo(p.x, p.y) || feedNeil(p.x, p.y);
+  dragging = true;
+  if (!tapped) bowl.tx = p.x;
+  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (state !== 'play' || !dragging) return;
+  bowl.tx = e.clientX;
+});
+window.addEventListener('pointerup', () => dragging = false);
+window.addEventListener('pointercancel', () => dragging = false);
+
+// ============================== LOOP ======================================
+let last = performance.now();
+function loop(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.016; // tab was hidden — skip the jump
+  if (state === 'play') update(dt);
+  if (state === 'play' || state === 'between') draw();
+  requestAnimationFrame(loop);
+}
+showMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
