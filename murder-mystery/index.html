@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Aurora Lodge</title>
+<style>
+:root{
+  --ink:#e8e6df; --ink-dim:#a8a49a; --ink-faint:#6f6b62;
+  --bg:#0b0d11; --bg2:#11151b; --panel:#141a22; --panel2:#1a212b;
+  --line:#26303c; --line2:#33404f;
+  --brass:#d7a54a; --brass-dim:#8a6c2e;
+  --blood:#c0392b; --blood-lit:#e8503c;
+  --cold:#5fa8c7; --cold-dim:#2e5c72;
+  --good:#6fbf73; --warn:#e0a33a;
+  --radio:#7fd4a8;
+  --shadow:0 10px 30px rgba(0,0,0,.55);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+  --serif:ui-serif,Georgia,"Iowan Old Style","Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.5; overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{ /* film grain + vignette */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:9000;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(0,0,0,.55) 100%);
+  mix-blend-mode:multiply;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2a3543;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+.hidden{display:none !important}
+
+/* ------------------------------ shell ------------------------------ */
+#app{display:flex;flex-direction:column;height:100%;max-height:100%}
+header#bar{
+  display:flex;align-items:center;gap:12px;padding:8px 14px;
+  background:linear-gradient(180deg,#151b24,#0e1319);
+  border-bottom:1px solid var(--line); flex:0 0 auto; z-index:40;
+}
+#bar .badge{
+  white-space:nowrap;
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:#0b0d11;background:var(--brass);padding:3px 7px;border-radius:3px;font-weight:700;
+}
+#bar h1{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+#bar h1 small{color:var(--ink-faint);font-size:11px;font-family:var(--mono);letter-spacing:.1em;margin-left:8px}
+#barSpace{flex:1}
+.chip{
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink-dim);
+  border:1px solid var(--line2);border-radius:999px;padding:3px 10px;white-space:nowrap;
+  background:#0f141b;
+}
+.chip b{color:var(--ink);font-weight:600}
+.chip.clock b{color:var(--brass)}
+.chip.warnpulse{border-color:var(--blood);color:#ffbdb4;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{background:#2a1114}}
+.iconbtn{
+  width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);
+  display:grid;place-items:center;color:var(--ink-dim);background:#0f141b;font-size:14px;
+}
+.iconbtn:hover{color:var(--ink);border-color:var(--brass-dim)}
+.iconbtn.on{color:var(--brass);border-color:var(--brass-dim);background:#1d1708}
+
+main#stage{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr);gap:1px;background:var(--line);min-height:0}
+.pane{background:var(--bg2);display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane>.paneHead{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px;
+  border-bottom:1px solid var(--line);background:#101620;
+}
+.paneTitle{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+.paneBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;min-height:0}
+.tabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.tab{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 8px;border-radius:5px;color:var(--ink-faint);border:1px solid transparent;
+}
+.tab:hover{color:var(--ink-dim)}
+.tab.on{color:var(--brass);background:#1a1610;border-color:var(--brass-dim)}
+.tab .cnt{color:var(--ink-faint);font-size:9px}
+.tab.on .cnt{color:var(--brass-dim)}
+
+/* ------------------------------ scene pane ------------------------------ */
+.mapWrap{border:1px solid var(--line);border-radius:8px;background:#0c1117;overflow:hidden;margin-bottom:10px}
+.mapWrap svg{display:block;width:100%;height:auto}
+.roomHit{cursor:pointer}
+.roomHit rect,.roomHit polygon{transition:fill .18s,stroke .18s}
+.roomHit:hover rect,.roomHit:hover polygon{fill:#1d2a36;stroke:var(--brass)}
+.roomHit.here rect,.roomHit.here polygon{fill:#20303d;stroke:var(--brass)}
+.roomLbl{font-family:var(--mono);font-size:7px;letter-spacing:.1em;fill:#7f8a97;pointer-events:none;text-transform:uppercase}
+.roomHit.here .roomLbl{fill:var(--brass)}
+.pin{cursor:pointer}
+.pin circle{transition:r .15s}
+.pin:hover circle{r:7}
+.sceneShot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#080b0f;margin-bottom:10px}
+.sceneShot svg{display:block;width:100%;height:auto}
+.locCard{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;margin-bottom:10px}
+.locCard h3{font-family:var(--serif);font-size:16px;margin-bottom:3px}
+.locCard .meta{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-faint);text-transform:uppercase;margin-bottom:6px}
+.locCard p{font-size:13.5px;color:var(--ink-dim);margin-bottom:8px}
+.actRow{display:flex;flex-wrap:wrap;gap:6px}
+.act{
+  font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--line2);
+  background:#101720;color:var(--ink-dim);
+}
+.act:hover{border-color:var(--brass-dim);color:var(--ink);background:#171e28}
+.act.done{opacity:.45}
+.act.hot{border-color:var(--brass-dim);color:var(--brass)}
+.who{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.whoBtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:999px;padding:3px 12px 3px 3px;background:#101720;font-size:12.5px;color:var(--ink-dim)}
+.whoBtn:hover{border-color:var(--brass-dim);color:var(--ink)}
+.whoBtn svg{width:26px;height:26px;border-radius:50%;flex:0 0 auto}
+
+/* ------------------------------ talk pane ------------------------------ */
+#talkTop{flex:0 0 auto;padding:12px 14px 8px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#101720,#0d1218)}
+.subjHead{display:flex;gap:12px;align-items:center}
+.portrait{width:74px;height:74px;border-radius:10px;overflow:hidden;flex:0 0 auto;border:1px solid var(--line2);background:#0a0e13;position:relative}
+.portrait svg{display:block;width:100%;height:100%}
+.portrait.talking{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass-dim),0 0 22px rgba(215,165,74,.25)}
+.subjInfo{flex:1;min-width:0}
+.subjInfo h2{font-family:var(--serif);font-size:19px;line-height:1.15}
+.subjInfo .role{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin-top:2px}
+.meters{display:flex;gap:10px;margin-top:7px}
+.meter{flex:1;max-width:150px}
+.meter .mlbl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);display:flex;justify-content:space-between}
+.mbar{height:5px;border-radius:3px;background:#1e2733;overflow:hidden;margin-top:3px}
+.mbar i{display:block;height:100%;width:50%;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.mbar.comp i{background:linear-gradient(90deg,#5fa8c7,#8fd0e6)}
+.mbar.guard i{background:linear-gradient(90deg,#8a6c2e,#d7a54a)}
+
+#log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.line{max-width:92%;font-size:14.5px}
+.line .nm{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px}
+.line.me{align-self:flex-end;text-align:right}
+.line.me .bub{background:#1c2733;border:1px solid var(--line2);border-radius:12px 12px 3px 12px;padding:8px 12px;color:var(--ink);display:inline-block;text-align:left}
+.line.them .bub{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--brass-dim);border-radius:3px 12px 12px 12px;padding:9px 13px}
+.line.them .bub em{color:var(--ink-dim);font-style:italic}
+.line.radio{align-self:stretch;max-width:100%}
+.line.radio .bub{background:#0d1a16;border:1px solid #1d4034;border-left:2px solid var(--radio);border-radius:4px;padding:9px 13px;font-family:var(--mono);font-size:12.5px;color:#bfe8d5}
+.line.radio .nm{color:var(--radio)}
+.line.sys{align-self:center;text-align:center;max-width:100%}
+.line.sys .bub{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink-faint);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 12px}
+.line.evi .bub{background:#1b1509;border:1px solid var(--brass-dim);border-radius:6px;padding:9px 13px;font-size:13px}
+.line.evi .nm{color:var(--brass)}
+.line.beat .bub{color:var(--ink-dim);font-style:italic;font-family:var(--serif);font-size:15px;border:none;padding:2px 0}
+.tick{font-family:var(--mono);font-size:9.5px;color:var(--ink-faint);opacity:.7;margin-left:8px}
+
+#composer{flex:0 0 auto;border-top:1px solid var(--line);background:#0d1218;padding:9px 12px 11px}
+.hints{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.hints::-webkit-scrollbar{display:none}
+.hint{
+  white-space:nowrap;font-size:12px;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line2);color:var(--ink-dim);background:#111823;flex:0 0 auto;
+}
+.hint:hover{border-color:var(--brass-dim);color:var(--ink)}
+.hint.evid{border-color:#4a3a12;color:var(--brass);background:#171208}
+.inRow{display:flex;gap:8px;align-items:flex-end}
+#say{
+  flex:1;min-height:40px;max-height:110px;resize:none;padding:10px 12px;border-radius:10px;
+  background:#0a0f15;border:1px solid var(--line2);color:var(--ink);outline:none;font-size:14.5px;
+}
+#say:focus{border-color:var(--brass-dim)}
+#say::placeholder{color:#4d5661}
+#mic{
+  width:52px;height:52px;border-radius:50%;flex:0 0 auto;border:1px solid var(--line2);
+  touch-action:none;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(circle at 50% 35%,#1e2833,#121820);display:grid;place-items:center;
+  position:relative;transition:.15s;
+}
+#mic:hover{border-color:var(--brass-dim)}
+#mic svg{width:22px;height:22px;fill:var(--ink-dim)}
+#mic.live{border-color:var(--blood);background:radial-gradient(circle at 50% 35%,#3a1512,#1a0d0c)}
+#mic.live svg{fill:#ff8a7a}
+#mic.live::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--blood);animation:ring 1.1s infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+#send{width:52px;height:40px;border-radius:10px;border:1px solid var(--line2);background:#131b25;color:var(--ink-dim);font-size:16px}
+#send:hover{color:var(--brass);border-color:var(--brass-dim)}
+.micNote{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-faint);margin-top:6px;text-align:center;min-height:13px}
+.micNote b{color:var(--blood-lit)}
+
+/* ------------------------------ case pane ------------------------------ */
+.card{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:9px;overflow:hidden}
+.card>button.chead{width:100%;display:flex;align-items:center;gap:9px;padding:9px 11px;text-align:left}
+.card .cico{width:30px;height:30px;flex:0 0 auto;border-radius:6px;background:#0b1016;border:1px solid var(--line2);display:grid;place-items:center}
+.card .cico svg{width:20px;height:20px}
+.card .ctitle{flex:1;min-width:0}
+.card .ctitle b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ctitle span{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint)}
+.card .cbody{padding:0 11px 11px;font-size:13px;color:var(--ink-dim)}
+.card .cbody p{margin-bottom:7px}
+.card .cbody .tagline{font-family:var(--mono);font-size:10.5px;color:var(--brass-dim);letter-spacing:.06em}
+.card.newish{border-color:var(--brass-dim);animation:flashIn .9s ease}
+@keyframes flashIn{0%{background:#241b09}100%{background:var(--panel)}}
+.emptyNote{font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.05em;padding:12px;text-align:center;border:1px dashed var(--line2);border-radius:8px}
+.tl{list-style:none;position:relative;padding-left:16px}
+.tl::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--line2)}
+.tl li{position:relative;padding:0 0 11px 6px;font-size:13px;color:var(--ink-dim)}
+.tl li::before{content:"";position:absolute;left:-15px;top:6px;width:7px;height:7px;border-radius:50%}
+.tl li::before{background:#38475a;border:1px solid #4a5b70}
+.tl li b{color:var(--ink);font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;margin-right:6px}
+.tl li.hot::before{background:var(--blood);border-color:#ff7f6d}
+.contra{border:1px solid #4a2320;background:#1a0f0e;border-radius:8px;padding:9px 11px;margin-bottom:8px}
+.contra h4{font-size:13px;color:#ff9d8f;margin-bottom:3px}
+.contra p{font-size:12.5px;color:var(--ink-dim)}
+.contra .vs{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:5px}
+.radioLog{font-family:var(--mono);font-size:12px;color:#a9c9ba}
+.radioLog div{padding:5px 0;border-bottom:1px solid #16241e}
+.radioLog b{color:var(--radio);letter-spacing:.08em}
+
+/* ------------------------------ modal ------------------------------ */
+#modal{position:fixed;inset:0;z-index:8000;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:18px;backdrop-filter:blur(3px)}
+#modalBox{
+  width:min(720px,100%);max-height:88vh;overflow-y:auto;background:var(--bg2);
+  border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);padding:22px 24px;
+}
+#modalBox h2{font-family:var(--serif);font-size:24px;margin-bottom:4px}
+#modalBox h3{font-family:var(--serif);font-size:17px;margin:16px 0 6px}
+#modalBox .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-bottom:10px}
+#modalBox p{font-size:14px;color:var(--ink-dim);margin-bottom:10px}
+#modalBox ul{margin:0 0 12px 18px;font-size:13.5px;color:var(--ink-dim)}
+#modalBox li{margin-bottom:5px}
+#modalBox b.hi{color:var(--ink)}
+.btnRow{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:9px 18px;border-radius:8px;border:1px solid var(--line2);background:#141b24;color:var(--ink);font-size:14px}
+.btn:hover{border-color:var(--brass-dim)}
+.btn.primary{background:linear-gradient(180deg,#d7a54a,#a97d2c);color:#150f03;border-color:#e6bd6c;font-weight:650}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:#3a1512;border-color:#6b2721;color:#ffb3a8}
+.pickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
+.pick{border:1px solid var(--line2);border-radius:8px;background:#101720;padding:9px;text-align:left;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-dim)}
+.pick svg{width:30px;height:30px;border-radius:6px;flex:0 0 auto}
+.pick:hover{border-color:var(--brass-dim);color:var(--ink)}
+.pick.sel{border-color:var(--brass);background:#1c1608;color:var(--ink)}
+.scoreBig{font-family:var(--serif);font-size:46px;color:var(--brass);line-height:1}
+.rank{font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:var(--ink-dim)}
+
+#mobileTabs{display:none;flex:0 0 auto;border-top:1px solid var(--line);background:#0d1218}
+#mobileTabs button{flex:1;padding:9px 0;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)}
+#mobileTabs button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
+
+@media(max-width:1080px){
+  main#stage{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  .pane.p3{display:none}
+  .pane.p3.show{display:flex;position:fixed;inset:44px 0 0;z-index:60}
+}
+@media(max-width:760px){
+  main#stage{grid-template-columns:1fr}
+  .pane{display:none}
+  .pane.show{display:flex}
+  .pane.p3.show{position:static;inset:auto}
+  #mobileTabs{display:flex}
+  header#bar{gap:8px;padding:7px 10px}
+  #bar h1{font-size:14px}
+  #bar h1 small{display:none}
+  #bar .badge{font-size:9px;letter-spacing:.1em;padding:3px 5px}
+  #untilChip,#leadChip{display:none}
+  .chip{font-size:10px;padding:2px 7px}
+  .iconbtn{width:28px;height:28px;font-size:12px}
+  .portrait{width:58px;height:58px}
+  .subjInfo h2{font-size:17px}
+  #modalBox{padding:18px 16px}
+  #modalBox h2{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header id="bar">
+    <span class="badge">Case 24-0117</span>
+    <h1>The Aurora Lodge<small>HOMICIDE — CAIRN RANGE</small></h1>
+    <span id="barSpace"></span>
+    <span class="chip clock" id="clockChip">TIME <b>00:10</b></span>
+    <span class="chip" id="untilChip">RELIEF IN <b>6h 00m</b></span>
+    <span class="chip" id="leadChip">LEADS <b>0</b></span>
+    <button class="iconbtn on" id="btnVoice" title="Voice output on/off">🔊</button>
+    <button class="iconbtn" id="btnScanner" title="Police scanner: listen in">📻</button>
+    <button class="iconbtn" id="btnHelp" title="How to play">?</button>
+  </header>
+
+  <main id="stage">
+
+    <!-- ============ LEFT: scene ============ -->
+    <section class="pane p1 show" id="paneScene">
+      <div class="paneHead">
+        <span class="paneTitle">Scene &amp; Movement</span>
+        <span id="hereLbl" class="chip" style="margin-left:auto">—</span>
+      </div>
+      <div class="paneBody" id="sceneBody"></div>
+    </section>
+
+    <!-- ============ CENTER: interview ============ -->
+    <section class="pane p2 show" id="paneTalk">
+      <div id="talkTop">
+        <div class="subjHead">
+          <div class="portrait" id="portrait"></div>
+          <div class="subjInfo">
+            <h2 id="subjName">No one</h2>
+            <div class="role" id="subjRole">Walk into a room and pick someone to question</div>
+            <div class="meters" id="meters"></div>
+          </div>
+        </div>
+      </div>
+      <div id="log"></div>
+      <div id="composer">
+        <div class="hints" id="hints"></div>
+        <div class="inRow">
+          <button id="mic" title="Hold to speak (or press and hold SPACE)">
+            <svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M18.5 11.5a.9.9 0 0 0-1.8 0 4.7 4.7 0 0 1-9.4 0 .9.9 0 0 0-1.8 0 6.5 6.5 0 0 0 5.6 6.4V21h-2.3a.9.9 0 0 0 0 1.8h6.4a.9.9 0 0 0 0-1.8h-2.3v-3.1a6.5 6.5 0 0 0 5.6-6.4Z"/></svg>
+          </button>
+          <textarea id="say" rows="1" placeholder="Ask a question…"></textarea>
+          <button id="send" title="Send">▸</button>
+        </div>
+        <div class="micNote" id="micNote"></div>
+      </div>
+    </section>
+
+    <!-- ============ RIGHT: case file ============ -->
+    <section class="pane p3" id="paneCase">
+      <div class="paneHead">
+        <div class="tabs" id="caseTabs">
+          <button class="tab on" data-tab="evidence">Evidence <span class="cnt" id="cEvi">0</span></button>
+          <button class="tab" data-tab="people">People</button>
+          <button class="tab" data-tab="timeline">Timeline</button>
+          <button class="tab" data-tab="leads">Leads <span class="cnt" id="cLead">0</span></button>
+          <button class="tab" data-tab="radio">Radio</button>
+        </div>
+      </div>
+      <div class="paneBody" id="caseBody"></div>
+      <div style="flex:0 0 auto;padding:10px 12px;border-top:1px solid var(--line);background:#0d1218">
+        <button class="btn danger" id="btnAccuse" style="width:100%">Make the arrest ▸</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav id="mobileTabs">
+    <button data-pane="paneScene" class="on">Scene</button>
+    <button data-pane="paneTalk">Interview</button>
+    <button data-pane="paneCase">Case file</button>
+  </nav>
+</div>
+
+<div id="modal" class="hidden"><div id="modalBox"></div></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   THE AURORA LODGE — a voice-driven murder mystery
+   Everything below is data + a small dialogue engine. No network calls.
+   ===================================================================== */
+
+/* ---------- tiny svg icon set (stroke = currentColor) ---------- */
+const P = {
+  body:   `<path d="M4 17h9l3-3 4 1"/><circle cx="6" cy="14" r="2"/><path d="M3 20h18"/>`,
+  doc:    `<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15h6M9 18h4"/>`,
+  glass:  `<path d="M7 4h10l-1 8a4 4 0 0 1-8 0z"/><path d="M9 20h6M12 16v4"/>`,
+  decant: `<path d="M10 3h4v4l4 7v6H6v-6l4-7z"/><path d="M6 15h12"/>`,
+  key:    `<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M15 12v3"/>`,
+  bolt:   `<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>`,
+  book:   `<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17h14"/><path d="M9 8h6"/>`,
+  deck:   `<path d="M3 16h18M6 16V9l6-4 6 4v7"/><path d="M9 16v-4h6v4"/>`,
+  cig:    `<path d="M3 15h13v3H3z"/><path d="M17 15h4v3h-4z"/><path d="M18 11c0-2-2-2-2-4"/>`,
+  weight: `<circle cx="12" cy="13" r="6"/><path d="M10 7V4h4v3"/><path d="M9 13h6"/>`,
+  coat:   `<path d="M9 3 5 6v15h14V6l-4-3-3 3z"/><path d="M12 6v15"/>`,
+  laptop: `<path d="M5 5h14v10H5z"/><path d="M3 18h18l-2-3H5z"/>`,
+  page:   `<path d="M6 2h9l4 4v16H6z"/><path d="M9 10h8M9 14h8M9 18h5"/>`,
+  phone:  `<path d="M12 3v9"/><path d="M8 6 12 3l4 3"/><path d="M5 14h14v7H5z"/><path d="M9 18h6"/>`,
+  pill:   `<rect x="3" y="9" width="18" height="7" rx="3.5"/><path d="M12 9v7"/>`,
+  boot:   `<path d="M7 3h4v9l7 3v6H7z"/><path d="M7 17h11"/>`,
+  note:   `<path d="M6 3h12v18l-6-3-6 3z"/><path d="M9 8h6"/>`,
+  dna:    `<path d="M7 3c0 6 10 6 10 12M17 3c0 6-10 6-10 12"/><path d="M8 7h8M8 17h8M7 21h10"/>`,
+  cam:    `<path d="M4 8h4l2-2h4l2 2h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>`,
+  radio:  `<path d="M4 9h16v11H4z"/><path d="M8 9 18 4"/><circle cx="9" cy="14" r="2.5"/><path d="M14 13h4M14 16h4"/>`,
+  stairs: `<path d="M4 20V16h4v-4h4V8h4V4h4"/><path d="M4 20h16"/>`,
+  snow:   `<path d="M12 3v18M4 8l16 8M20 8 4 16"/>`
+};
+function ico(name, col){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="${col||'currentColor'}" stroke-width="1.4"
+    stroke-linecap="round" stroke-linejoin="round">${P[name]||P.doc}</svg>`;
+}
+
+/* ---------- locations ---------- */
+const LOCS = {
+  stairwell:{ name:`North Stairwell`, sub:`Ground floor, tower base`, x:1,
+    desc:`Bare pine treads spiralling up to the observation deck. Elias Kovar lies at the bottom, head toward the wall, one arm folded under him. Somebody has laid a lodge blanket beside him but not over him. Snow-melt on the lowest three steps.`,
+    acts:[
+      {id:'a_body', label:`Examine the body`, evi:['body','notes'], tl:{t:'23:52',s:`Kovar found at the foot of the north stairwell by the night porter.`}},
+      {id:'a_stair', label:`Study the stair treads`, say:`No blood on the edges of any tread. A man who cracks his skull on a stair nosing leaves that nosing wet. These are dry. Whatever opened his head, it wasn't the staircase.`, fx:{lead:'l_notfall'}},
+      {id:'a_up', label:`Climb to the deck`, go:'deck'}
+    ]},
+  deck:{ name:`Observation Deck`, sub:`Tower top — open to the weather`, x:1,
+    desc:`A timber platform above the treeline, wrapped by a brass rail. A bronze telescope on a pillar mount, its counterweight arm swinging free and empty. Wind has half-filled the footprints, but not all of them. One flight below, a smaller smoking deck faces the pass.`,
+    acts:[
+      {id:'a_deck', label:`Work the deck surface`, evi:['deckscene'], tl:{t:'—',s:`Deck examined: counterweight missing from the telescope arm.`}},
+      {id:'a_boot', label:`Cast the boot impressions`, evi:['boots'], need:['deckscene']},
+      {id:'a_rail', label:`Look over the north rail`, say:`Forty feet of unbroken snow below, and a dimple in it about three metres out from the rail — the kind a heavy object makes going in fast. You would need people and shovels to find whatever made it.`, fx:{lead:'l_snow'}, need:['deckscene']},
+      {id:'a_smoke', label:`Search the lower smoking deck`, evi:['cig']},
+      {id:'a_land', label:`Search the landing table`, evi:['tumbler']}
+    ]},
+  room12:{ name:`Room 12 — Kovar`, sub:`North corridor, top of the stair`, x:0,
+    desc:`A working room, not a holiday one. Two chairs pulled to face each other by the window. A dictaphone with a flat battery. On the desk, a laptop, closed. The bed has not been slept in, and the whisky glass that ought to be on the nightstand is not there.`,
+    acts:[
+      {id:'a_lap', label:`Bag the laptop`, evi:['laptop']},
+      {id:'a_room12', label:`Toss the room`, say:`A packed suitcase, already packed — he meant to leave in the morning. A courier envelope addressed to Rosewell & Hyde, Publishers, sealed, unstamped, still here. Whatever he wrote, it never left this building.`, fx:{lead:'l_undelivered', tl:{t:'—',s:`Sealed courier envelope to Kovar's publisher still in Room 12 — manuscript never sent.`}}},
+      {id:'a_chairs', label:`Consider the two chairs`, say:`Both seats are dented. Two people sat here this evening, facing each other, close enough to touch knees. There is a ring of condensation on the sill by the right-hand chair and a second, fainter one beside it.`}
+    ]},
+  office:{ name:`Manager's Office`, sub:`Behind reception`, x:0,
+    desc:`A narrow room smelling of toner and wet wool. A door-access terminal blinks on the desk beside a leather key register. The satellite telephone sits in a charging cradle, cable neatly coiled — too neatly.`,
+    acts:[
+      {id:'a_keylog', label:`Print the door-access log`, evi:['keylog']},
+      {id:'a_reg', label:`Read the key register`, evi:['keyregister']},
+      {id:'a_sat', label:`Pull the satellite phone log`, evi:['satlog']},
+      {id:'a_pow', label:`Check the generator record`, evi:['powerlog']}
+    ]},
+  lounge:{ name:`Great Lounge`, sub:`Fireplace, south side`, x:0,
+    desc:`Deep chairs around a fire that somebody keeps feeding to have something to do. Dinner things not yet cleared. On the sideboard, a crystal decanter of whisky, three fingers gone.`,
+    acts:[
+      {id:'a_dec', label:`Examine the decanter`, evi:['decanter']},
+      {id:'a_fire', label:`Rake the fire`, say:`Ash, ash, and a spring of wire from a spiral notebook — burnt hours ago, before the death. Somebody destroys paper here regularly. The staff say the guests have been burning their own printouts all week to keep them out of Kovar's hands.`}
+    ]},
+  library:{ name:`Library`, sub:`Off the lounge`, x:0,
+    desc:`Cold — the fire in here has not been lit. Bookshelves, a card table, and a long window with the pass in it, black now. Mira Kovar has been sitting in the dark.`,
+    acts:[{id:'a_lib', label:`Look around the library`, say:`A camera bag on the card table: two bodies, four lenses, and a zip pouch of chemicals for developing on the road. The pouch is open. On the window seat, an ashtray with nothing in it and a glass with nothing in it.`, fx:{lead:'l_chem'}}]},
+  kitchen:{ name:`Kitchen`, sub:`Service passage, east`, x:0,
+    desc:`Warm, bright, and the only room in the building where anyone looks like they know what to do with their hands. A pass-through window looks straight down the service passage to the foot of the north stair.`,
+    acts:[{id:'a_pass', label:`Check the sightline from the pass`, say:`Stand at the pass-through and you can see the drying-room door, the service passage, and the first turn of the north stair. Anyone using that stair between courses walked across the chef's eyeline whether they meant to or not.`}]},
+  drying:{ name:`Drying Room`, sub:`Boot room, by the side door`, x:0,
+    desc:`Racks of steaming outerwear, a stove, forty pairs of boots. Staff parkas hang in a row on numbered hooks — all of them a screaming municipal red so the guides can be seen against snow.`,
+    acts:[
+      {id:'a_parka', label:`Examine the staff parkas`, evi:['parka']},
+      {id:'a_bootrack', label:`Check the boot racks`, say:`Staff boots are all one tread — the lodge buys them by the case. Sizes 39 to 46 hanging in pairs, and any guest could have stepped into any of them. Three pairs are wet through. Nobody signs boots out.`}
+    ]},
+  cellar:{ name:`Wine Cellar`, sub:`Below the kitchen`, x:0,
+    desc:`Stone, cold, and a smell of cork. Racks to the ceiling. There is a milk crate by the north rack that somebody has been standing on, and a gap in the rack where fourteen bottles should be.`,
+    acts:[{id:'a_cellar', label:`Examine the gap in the rack`, say:`Fourteen bottles gone, and the dust smeared where an arm reached in — recently. On the crate, two glasses. Not one. Two. Somebody was down here having a nice time while a man was dying upstairs.`, fx:{lead:'l_cellar'}}]},
+  plant:{ name:`Generator Room`, sub:`Outbuilding, ten paces from the side door`, x:0,
+    desc:`Diesel, heat, and a noise that makes conversation pointless. The transfer panel keeps its own paper record on a little thermal printer.`,
+    acts:[{id:'a_plant', label:`Read the transfer printout`, evi:['powerlog']}]},
+  room7:{ name:`Room 7 — M. Kovar`, sub:`South corridor`, locked:true,
+    lockMsg:`The door is locked and a guest's room is a guest's room. Control will authorise a search only if you can put a reason on the record — evidence that points at Mira Kovar specifically.`,
+    desc:`Neat to the point of discipline. A camera drying rack over the bath, film clips still damp. A pill bottle on the nightstand with the label turned to the wall.`,
+    acts:[
+      {id:'a_kit', label:`Examine the darkroom kit`, evi:['gloves']},
+      {id:'a_pills', label:`Read the pill bottle`, evi:['zolppack']}
+    ]}
+};
+
+/* ---------- evidence ---------- */
+const EVI = {
+  body:{ n:`Elias Kovar, deceased`, ico:'body', src:`North stairwell`,
+    d:`Male, 54. Lying at the base of the stair, head toward the wall. Wound to the back of the skull, right of the midline — a deep, curved depression about three centimetres across, quite unlike the flat abrasions on his forearms and shin. Cold to the touch; the stairwell is barely above freezing. His watch stopped at 23:04 when it struck the newel post.`,
+    tag:`Curved 3cm depressed fracture, rear right`, kw:['body','victim','elias','kovar','deceased','corpse','dead man','wound','skull'] },
+  notes:{ n:`Kovar's pocket notebook`, ico:'note', src:`Victim's jacket`,
+    d:`Spiral-bound, half full, the last page written today: "V. offered 40 to lose ch.9 — recorded it. I. begged, which is worse. M. still doesn't know I have the Halas letter. Tell her tonight, on the deck, alone. She has a right to hear it from me first."`,
+    tag:`He arranged to meet "M." on the deck, alone`, kw:['notebook','notes','pocket book','diary','journal','halas','letter'] },
+  medreport:{ n:`ME preliminary — Dr. Okonjo`, ico:'doc', src:`Radio, forensic pathology`,
+    d:`Cause of death: depressed fracture of the occipital-parietal region, right of midline, from a single blow by a rounded object roughly 3cm in diameter, delivered downward from above and behind. The fall down the stair happened AFTER the blow — the fractures in the wrists are minimal, meaning he never put his hands out. Time of death 22:45 to 23:15.`,
+    tag:`Homicide. Struck from behind, then fell.`, kw:['post mortem','autopsy','medical examiner','cause of death','time of death','pathologist','okonjo','me report'] },
+  tox:{ n:`Toxicology flash screen`, ico:'pill', src:`Radio, forensic pathology`,
+    d:`Blood alcohol 0.04 — two drinks, no more. But zolpidem at roughly four times a therapeutic dose, and no zolpidem prescription in the victim's name. A man with that in him would have been unsteady, thick-tongued, and very easy to walk up a flight of stairs.`,
+    tag:`Sedated with zolpidem before he was struck`, kw:['toxicology','tox','drug','drugs','sedative','zolpidem','poison','blood work','drugged'] },
+  tumbler:{ n:`Whisky tumbler, deck landing`, ico:'glass', src:`Observation deck landing`,
+    d:`One heavy tumbler on the landing table below the deck door, a half-inch of whisky left. In the residue, undissolved white granules — a tablet crushed rather than dropped. The glass has been wiped: no ridge detail anywhere, not even the victim's, which is impossible unless somebody cleaned it after he drank from it.`,
+    tag:`Wiped clean — someone handled it after he drank`, kw:['tumbler','glass','whisky glass','drink','residue','granules'] },
+  decanter:{ n:`Lounge decanter`, ico:'decant', src:`Great lounge sideboard`,
+    d:`Crystal decanter, three fingers down. Prints on the neck: the chef, the victim, and Dr. Anton Vellich. Contents test clean — whatever went into Kovar's glass went into the glass, not the bottle. Anyone could have poured. Only one person carried it upstairs, and the chef says that was the victim himself, at ten past ten.`,
+    tag:`Vellich's prints on the decanter — but the whisky is clean`, kw:['decanter','bottle','sideboard','whisky bottle','prints'] },
+  keylog:{ n:`Door-access log`, ico:'key', src:`Office terminal`,
+    d:`21:26 ROOM 12 — guest card 12 (Kovar's own). 21:41 ROOM 12 — guest card 12. 22:20 CELLAR — MASTER 3. 22:31 ROOM 12 — MASTER 3. 22:58 SYSTEM: TRANSFER TO BACKUP — DOOR LOGGING SUSPENDED. 23:07 SYSTEM: MAINS RESTORED. 23:29 ROOM 7 — guest card 7. 23:51 ROOM 3 — guest card 3.`,
+    tag:`MASTER 3 entered Kovar's room at 22:31; no logging 22:58–23:07`, kw:['door log','access log','key log','keycard','card log','doors','master key','master 3'] },
+  keyregister:{ n:`Key register book`, ico:'book', src:`Manager's office`,
+    d:`A ruled book kept in the manager's own hand. "MASTER 3 — out 22:20 — T.B. — in 23:14 — S.R." Signed out by Teodor Brandt, signed back in by Sabine Roux, both entries in Sabine Roux's handwriting. The master that opened Kovar's door at 22:31 was not in this office. The manager says it was.`,
+    tag:`Contradicts Sabine: master 3 was signed out to Teo Brandt`, kw:['register','key book','key register','signed out','logbook'] },
+  powerlog:{ n:`Generator transfer record`, ico:'bolt', src:`Plant room printer`,
+    d:`Mains lost 22:58:14, backup online 22:58:31, mains restored 23:07:02. A scheduled load test — the manager announced it at dinner in front of every person in this building. For nine minutes the door system, the corridor cameras and the deck lights were all dead, and everyone in the lodge knew in advance exactly when.`,
+    tag:`Nine dark minutes, publicly announced at dinner`, kw:['power','generator','blackout','outage','electricity','lights','load test','transfer'] },
+  deckscene:{ n:`Observation deck — scene`, ico:'deck', src:`Tower top`,
+    d:`The telescope's counterweight arm is empty: a brass weight the size of a fist, threaded onto a bar, is gone, and the thread is bright where it was spun off in a hurry. Scuffs from two pairs of boots by the rail, one set dug in deep at the toes. Snow at the rail is packed down and swept outward, the way it goes when something heavy is thrown over.`,
+    tag:`Telescope counterweight missing; something thrown over the rail`, kw:['deck','observation deck','telescope','counterweight','bracket','rail','scuffs'] },
+  boots:{ n:`Boot impressions, deck stair`, ico:'boot', src:`Tower top`,
+    d:`Two sets, both lodge-issue staff tread — the lodge buys one boot in nine sizes, so the tread tells you nothing about who. But the stride does: 58 centimetres, and the toe dig on the stair is shallow. Whoever wore them was short and light, and the boot was loose on the foot — the heel slid on every print.`,
+    tag:`Staff boots, worn by someone short, light, and too small for them`, kw:['boots','footprints','prints in snow','impressions','tread','stride'] },
+  cig:{ n:`Cigarette end, lower deck`, ico:'cig', src:`Smoking deck`,
+    d:`One filter, smoked to the cork, ground out on the rail and dropped into the snow where it froze rather than dissolved. Somebody stood out here in the weather long enough to finish it. Every guest in this lodge has told the staff they don't smoke.`,
+    tag:`Someone stood on the lower deck long enough to finish a cigarette`, kw:['cigarette','cigarette end','butt','filter','smoking','smoke'] },
+  cigdna:{ n:`DNA — cigarette end`, ico:'dna', src:`Radio, forensic biology`,
+    d:`Saliva on the filter gives a clean single-source profile: female, and on elimination samples it is Ingrid Palme. She was standing on that deck, one flight below the murder, inside the window for the time of death, having told you twice that she was asleep at half past ten.`,
+    tag:`The cigarette is Ingrid Palme's`, kw:['dna','saliva','profile','lab result cigarette','elimination'] },
+  weight:{ n:`Brass counterweight (recovered)`, ico:'weight', src:`Snow, north of the tower`,
+    d:`Two kilos of brass on a threaded stub, three centimetres across the rounded head, found three metres out from the rail under sixty centimetres of new snow. Blood and two hairs on the head, both the victim's. The whole thing has been wiped — but you cannot wipe a thread.`,
+    tag:`The murder weapon, thrown from the deck`, kw:['weight','counterweight','brass','weapon','murder weapon'] },
+  glovefrag:{ n:`Glove fragment in the thread`, ico:'dna', src:`Radio, forensic chemistry`,
+    d:`Caught in the threading of the counterweight: a crescent of blue nitrile, torn off as the weight was unscrewed in a hurry. Dusted inside with cornstarch — a POWDERED glove. The lodge first-aid kits are powder-free. Dr. Vellich's bag is powder-free; hospitals stopped buying powdered gloves years ago. Powdered nitrile survives in exactly one trade: darkroom work, where powder-free gloves stick to wet film.`,
+    tag:`Powdered nitrile — darkroom gloves, not medical ones`, kw:['glove','gloves','nitrile','fragment','powder','latex'] },
+  parka:{ n:`Red staff parka, hook 4`, ico:'coat', src:`Drying room`,
+    d:`Teodor Brandt's parka, on his own numbered hook — and still wet at two in the morning when every other coat on the rack has dried stiff. Long dark hairs on the inside of the collar; Brandt's hair is fair and cropped to the skull. The cuffs smell faintly of something chemical and sweetish.`,
+    tag:`Teo's parka was worn by someone with long dark hair`, kw:['parka','coat','red coat','jacket','red parka','hook'] },
+  parkalab:{ n:`Lab — parka cuff & collar`, ico:'dna', src:`Radio, forensic chemistry`,
+    d:`Collar hairs: female, not Brandt, and consistent on elimination with Mira Kovar. The cuff carries ammonium thiosulfate with a trace of acetic acid — photographic fixer and stop bath. Nobody develops film in a ski lodge except the woman with a drying rack of wet negatives hanging over her bath.`,
+    tag:`Mira Kovar's hair and darkroom chemicals on Teo's parka`, kw:['fixer','chemical','thiosulfate','hair','lab result parka'] },
+  laptop:{ n:`Kovar's laptop (encrypted)`, ico:'laptop', src:`Room 12`,
+    d:`Full-disk encryption, and the man who knew the passphrase is at the bottom of a staircase. Control can put it to the technical unit over the radio, but they will want an hour, and an hour is expensive tonight.`,
+    tag:`Sealed. Send it to the technical unit.`, kw:['laptop','computer','machine','encrypted'] },
+  manuscript:{ n:`Chapter 11 — "The Fabrication"`, ico:'page', src:`Radio, technical unit`,
+    d:`The book was never about the surgeon or the investor. Those were chapters. Chapter 11 is about the story that made Elias Kovar and Mira Kovar famous eleven years ago — and about the source at the heart of it, a man named Adrian Foss, who Kovar had established this spring never existed. Mira invented him. On that invented testimony a bakery owner named Petr Halas went to prison for four years and died there of an untreated abscess. The chapter ends: "I loved her. I will publish it anyway. She will hear it from me first."`,
+    tag:`MOTIVE — the book destroys Mira Kovar, not the guests`, kw:['manuscript','book','chapter','chapter 11','expose','story','fabrication','foss','halas'] },
+  satlog:{ n:`Satellite phone log`, ico:'phone', src:`Office cradle`,
+    d:`The lodge's only line out. 20:12 outbound, avalanche report to the pass authority. 21:58 outbound, four minutes twelve, to a London number: Rosewell & Hyde, Publishers. 23:58 outbound, emergency services. Nobody has admitted to making the 21:58 call. The handset was wiped and re-cradled with the cable coiled, which is not how a person leaves a phone they used innocently.`,
+    tag:`An unclaimed 4-minute call to Kovar's publisher at 21:58`, kw:['sat phone','satellite','phone log','call','call log','publisher call'] },
+  publisher:{ n:`Publisher's night desk — statement`, ico:'radio', src:`Radio, taken by Control`,
+    d:`Night desk at Rosewell & Hyde confirms the call. A woman, calm, said she was Kovar's assistant and asked one question: had Chapter Eleven arrived yet. Not the book — Chapter Eleven, by number. They told her nothing had come in and the courier could not get up the pass until Tuesday. She thanked them and hung up. Only four people alive knew that chapter was numbered eleven, and three of them are in this building.`,
+    tag:`The caller asked for Chapter 11 BY NUMBER — she'd read it`, kw:['publisher','rosewell','hyde','night desk','london','assistant'] },
+  zolppack:{ n:`Zolpidem bottle, Room 7`, ico:'pill', src:`Room 7`,
+    d:`Thirty tablets dispensed nine days ago to M. KOVAR. Nineteen remain, and the loose powder in the cap says several were crushed rather than swallowed. She takes one a night; nine days should leave twenty-one.`,
+    tag:`Two tablets missing beyond her own use — and crushed`, kw:['pills','bottle','prescription','zolpidem','sleeping pills','tablets'] },
+  gloves:{ n:`Darkroom kit, Room 7`, ico:'cam', src:`Room 7`,
+    d:`A field developing kit: tanks, a changing bag, bottles of fixer and stop bath, and a torn box of powdered blue nitrile gloves. One glove in the bin has a crescent missing from the palm, at the base of the thumb, the exact shape of the fragment in the counterweight's thread.`,
+    tag:`The torn glove matches the fragment in the weapon`, kw:['darkroom','kit','camera bag','developing','glove box'] }
+};
+
+/* ---------- leads & contradictions ---------- */
+const LEADS = {
+  l_notfall:{t:`The stair did not kill him`, d:`No blood on any tread. The wound is curved; stair nosings are straight.`},
+  l_snow:{t:`Something went over the north rail`, d:`A dimple in the snow three metres out from the deck. Ask Control for a grid search.`},
+  l_undelivered:{t:`The book never left the lodge`, d:`A sealed courier envelope for his publisher is still sitting in Room 12.`},
+  l_chem:{t:`Somebody develops film here`, d:`An open pouch of darkroom chemicals in the library camera bag.`},
+  l_cellar:{t:`Two glasses in the wine cellar`, d:`Fourteen bottles missing and two people enjoying themselves down there.`},
+  l_parkaseen:{t:`A red staff parka on the stairs`, d:`Two witnesses put a small figure in a guide's parka on the north stair around the blackout.`},
+  c_sabine:{t:`CONTRADICTION — Sabine Roux`, c:1, d:`She swears master key 3 never left the office. Her own register says she signed it out to Teo Brandt at 22:20.`},
+  c_vellich:{t:`CONTRADICTION — Anton Vellich`, c:1, d:`"I did not leave the library." The chef watched him climb the north stair, and Kovar's door opened twice for a visitor at 21:26 and 21:41.`},
+  c_teo:{t:`CONTRADICTION — Teo Brandt`, c:1, d:`He says he did his rounds alone. The register, the cellar glasses and the manager all say otherwise.`},
+  c_ingrid:{t:`CONTRADICTION — Ingrid Palme`, c:1, d:`"Asleep by half past ten." Her DNA is on a cigarette smoked on the deck below the murder, inside the window.`},
+  c_mira_room:{t:`CONTRADICTION — Mira Kovar`, c:1, d:`She says she went to her room at 22:15. Her door was not opened until 23:29 — after he died.`},
+  c_mira_call:{t:`CONTRADICTION — Mira Kovar`, c:1, d:`"I never touched the satellite phone." A woman used it at 21:58 to ask his publisher whether the manuscript had arrived.`},
+  c_mira_read:{t:`CONTRADICTION — Mira Kovar`, c:1, d:`She says she hasn't read a word of the new book. The caller asked for Chapter Eleven by number.`}
+};
+
+/* =====================================================================
+   PEOPLE
+   ===================================================================== */
+const PEOPLE = {
+
+/* ------------------------------------------------ YUSUF (witness) --- */
+yusuf:{
+  name:`Yusuf Demir`, role:`Head chef, 46`, at:'kitchen', room:null,
+  face:{skin:'#8a5a3b',hair:'#241a15',cut:'crop',beard:1,hat:'chef',tint:'#3a4d3f'},
+  voice:{pitch:0.88, rate:0.97, sex:'m'},
+  intro:`Sit, sit — no, you can't sit, you're working. I'll talk while I make you something, because if I stand still tonight I'll start thinking about it. Ask me anything. I saw more than I wanted to.`,
+  deflect:[`I only know what came past my window, Detective. I cook facing a corridor; that's my whole life.`,
+           `Couldn't say. I'd be guessing, and guessing about people is how you get a man's name in the papers.`,
+           `Ask me about times and I'm your man. Ask me about people's hearts and I'll burn your eggs.`],
+  hints:[`Walk me through the evening`,`Who used the north stair?`,`What did Kovar drink?`,`What happened at dinner?`],
+  topics:[
+   {id:'y_evening', kw:['walk me through','the evening','what happened','timeline','your night','tell me about tonight','account','where were you','last night','your movements','alibi','can anyone confirm'],
+    say:[{t:`Dinner at eight, eight covers. Coffee by nine. Miss Roux stood up and told everyone the generator does its test at eleven, so don't be alarmed by the dark — she says it every Friday. Ten past ten, Mr Kovar came through for the decanter and took it upstairs himself, and a second glass, which he'd already asked for earlier. After that it's just me and the pans until the porter started shouting.`,
+      fx:{tl:[{t:'21:00',s:`Sabine announces the 23:00 generator test to the whole dining room.`},{t:'22:10',s:`Kovar carries the whisky decanter and a glass up to the deck landing.`}]}}]},
+   {id:'y_stair', kw:['north stair','who used the stair','see anyone','anybody go up','stairs','passage','pass through','sightline'],
+    say:[{t:`Twice. Half nine, the doctor — Vellich — went up quick and came down quicker, red in the face. And then at two minutes to eleven, just as the lights dipped for the test, somebody crossed from the drying room to the north stair in one of the red guide parkas. Hood up. Small. Quick. I said "Teo" out of habit and they didn't turn round.`,
+      fx:{tl:[{t:'21:30',s:`Chef sees Dr Vellich go up the north stair and return within minutes, angry.`},{t:'22:58',s:`Chef sees a small figure in a red staff parka cross to the north stair as the lights dip.`}], lead:'l_parkaseen', flag:'saw_parka'}}]},
+   {id:'y_parka', kw:['parka','red coat','the figure','hood','was it teo','who was in the parka'],
+    say:[{when:{flag:'saw_parka'}, t:`I called it Teo because it's Teo's hook and Teo's coat. But Teo is a metre ninety and moves like a slow avalanche. Whoever that was came up to about here on me — and they took the corner with little steps. It wasn't the coat's owner inside the coat.`,
+      fx:{lead:'l_parkaseen'}},
+     {t:`Somebody in a guide's parka crossed to the north stair at two minutes to eleven, and I only mention it because I'd swear it wasn't the man whose coat it is.`, fx:{flag:'saw_parka', lead:'l_parkaseen'}}]},
+   {id:'y_drink', kw:['what did he drink','whisky','decanter','drink','glass','two glasses','last saw','last see him','last time you saw'],
+    say:[{t:`Whisky, every night, on the landing under the deck door — he called it his office. He asked me for a second glass at twenty past nine, which he never does, so he was expecting company. At ten past ten he took the decanter and went up. He poured his own. Nobody touched that decanter but him after dinner, and I'll say that in a court.`,
+      fx:{tl:[{t:'21:20',s:`Kovar asks the chef for a second glass — he expected a visitor.`}]}}]},
+   {id:'y_dinner', kw:['dinner','at dinner','the table','argument','row','fight','atmosphere'],
+    say:[{t:`Eight people, four conversations, nobody eating. Mrs Palme drank her dinner. The doctor talked about himself. Mr Kovar sat like a man at his own farewell party. And his wife — ex-wife, they're strange about it — asked me, very lightly, which room he was in. Twelve, I said. She said thank you and went back to her soup.`,
+      fx:{tl:[{t:'20:40',s:`Mira Kovar asks the chef which room Elias is in.`}], flag:'mira_asked_room'}}]},
+   {id:'y_after', kw:['after eleven','later','after the blackout','23:20','drying room again','stove','what else'],
+    say:[{t:`Twenty past eleven, the drying room door swung and I heard the stove door go — somebody putting something wet on the rack, or drying themselves off. I didn't look up. That's the part I'll be chewing on for a while.`,
+      fx:{tl:[{t:'23:20',s:`Chef hears someone at the drying-room stove.`}]}}]},
+   {id:'y_body', kw:['found him','who found','the porter','discovery','23:52'],
+    say:[{t:`Old Marek, the night porter, at ten to midnight on his round. He shouted the whole building down. He wanted to move him — I stopped him. I've watched enough television to know that much.`}]},
+   {id:'y_kovar', kw:['about kovar','what was he like','the victim','elias'],
+    say:[{t:`Polite to staff, which tells you more than people think. But he was hunting somebody in this building. He asked me twice, casually, whether the guests ever used the satellite phone. Journalists don't ask casual questions.`}]}
+  ],
+  about:{
+   sabine:`Runs this place like a ship. If she says a key was in the office, she believes it — Miss Roux doesn't lie well, she just decides what's true and stands there.`,
+   vellich:`Sends food back to prove he can. He went up that stair at half nine and came down like a man who'd been laughed at.`,
+   mira:`Quiet. Watches everything, the way he did. She asked me his room number at dinner, which I only think about because they were married nine years.`,
+   ingrid:`Drinks like it's a job. She went out on the lower deck for a cigarette at least twice tonight, whatever she's telling you — I empty the ashtrays.`,
+   teo:`A good boy with a bad history who works twice as hard because of it. He'd take wine before he'd take a life, and honestly, the wine's already gone.`
+  },
+  onEvi:{
+   tumbler:{t:`That's not the landing glass — the landing glass is the heavy one, yes, that's it. So somebody carried the second glass away. There were two up there. I gave him two.`, fx:{flag:'second_glass'}},
+   parka:{t:`Hook four. That's Teo's. That's the coat I saw going up the stair, I'd swear to the colour and the tear on the pocket.`, fx:{lead:'l_parkaseen'}}
+  }
+},
+
+/* ------------------------------------------------ SABINE ------------ */
+sabine:{
+  name:`Sabine Roux`, role:`Lodge manager, 39`, at:'office', room:null,
+  face:{skin:'#e0bfa4',hair:'#2b2119',cut:'bun',tint:'#3d4a5c'},
+  voice:{pitch:1.12, rate:1.0, sex:'f'},
+  intro:`Detective. Eleven guests, six staff, one road, and it's under nine metres of snow. I have given you the office, the logs and the keys. What I would like in return is that this ends before the season does.`,
+  deflect:[`That isn't lodge business, so it isn't my business.`,
+           `I run a building. I don't run the people in it.`,
+           `You'll have to ask them. I'm not going to speculate about paying guests.`],
+  hints:[`Where were you tonight?`,`Who has master keys?`,`Tell me about the blackout`,`What was Kovar doing here?`],
+  topics:[
+   {id:'s_move', kw:['where were you','your movements','what were you doing','account for','alibi','tonight','last night','after ten','can anyone confirm','anyone vouch','were you alone'],
+    say:[{when:{flag:'sabine_cracked'}, t:`I was in the cellar with Teodor Brandt from about twenty past ten until ten past eleven. Yes, in the dark, and yes, with the wine. Now you know why I said the office. My contract has a clause about staff relationships and Teo has a record, and I decided that lying to you about ninety minutes was cheaper than the truth. That was stupid. I know it was stupid.`},
+     {t:`In this office from ten until the porter shouted. Paperwork, the avalanche notice, three e-mails I couldn't send because the pass took the mast out. Alone, before you ask, which I understand is worth nothing.`, fx:{tl:[{t:'22:00',s:`Sabine claims to be alone in the office from 22:00.`}]}}]},
+   {id:'s_keys', kw:['master key','keys','who has keys','master 3','key register','access','housekeeping key'],
+    say:[{when:{flag:'sabine_cracked'}, t:`Three masters. One on my belt, one with the housekeeper, and master three lives on the board. I signed it out to Teo at twenty past ten so he could get into the cellar, and I wrote his entry and the return myself so his name wasn't on a key line. He had it in his pocket the whole time we were down there. It did not open room twelve at half past ten. It was in his jacket, and his jacket was on the floor.`, fx:{lead:'c_sabine'}},
+     {t:`Three masters exist. Mine, the housekeeper's — she went down to the village Wednesday — and master three, which stays on the board in this room. It was on the board all evening. This office was occupied all evening. By me.`, fx:{flag:'s_key_lie', tl:[{t:'—',s:`Sabine states master key 3 never left the office.`}]}}]},
+   {id:'s_black', kw:['blackout','generator','power','lights','load test','dark','outage'],
+    say:[{t:`Every Friday at eleven, the plant transfers to the backup for a few minutes so we know it works when we need it. I announce it at dinner because otherwise guests panic in a lift. Nine minutes, no doors logged, no corridor cameras. If you're asking whether somebody used it — everyone in that dining room heard me say it, including him.`,
+      fx:{tl:[{t:'22:58',s:`Scheduled transfer to backup power. Door logging and cameras dead until 23:07.`}]}}]},
+   {id:'s_kovar', kw:['about kovar','why was he here','the victim','elias','what was he doing here','book','last saw','last see him','last time you saw'],
+    say:[{t:`He booked eleven days in January, out of season, and asked for the room at the end of the north corridor. Twice he asked me for the guest list before the guests arrived. I told him the lodge doesn't do that. Then the people on that list started arriving one by one, and I understood that he'd built this week the way you build a trap.`, fx:{lead:'l_undelivered'}}]},
+   {id:'s_deck', kw:['deck','observation deck','telescope','who goes up there','tower'],
+    say:[{t:`It's open all night, guests like the stars, and in a storm nobody goes up there but him. He went up every night at ten. Any of them could set their watch by it. I could set mine by it.`}]},
+   {id:'s_parka', kw:['parka','staff coat','red coat','drying room','uniform'],
+    say:[{t:`Guide parkas, six of them, numbered hooks in the drying room by the side door. It isn't locked — it can't be, people come in off the mountain wet. Anybody in this building could put one on and be a member of my staff from thirty metres.`}]},
+   {id:'s_sat', kw:['satellite phone','sat phone','phone','call','who used the phone'],
+    say:[{t:`It's in the cradle behind me and it isn't locked either, because if somebody's heart stops I'm not going to be hunting for a key. Guests ask, usually. Nobody asked tonight.`}]},
+   {id:'s_who', kw:['who do you think','who did it','your opinion','suspect','anyone capable'],
+    say:[{t:`I'm not going to give you a name. I'll give you a shape. Whoever it is knew that the deck is empty at ten, knew the lights go out at eleven, and knew which door was his. That is a person who has been in this building for four days paying attention.`}]},
+   {id:'s_staff', kw:['staff','your staff','teo','porter','who works here','employees'],
+    say:[{t:`Six. Chef, porter, two housekeeping — one of them is stuck in the village — Teodor on the mountain and maintenance, and me. My staff didn't do this. My staff have to come back to work here.`}]}
+  ],
+  about:{
+   vellich:`Room nine, third visit, complains about the pillows and tips like a duke. He asked me on Tuesday whether Mr Kovar's room could be moved further from his.`,
+   mira:`Room seven. She checked in under Kovar, which surprised me — I had them as separated. They arrived on different days and did not speak at the door.`,
+   ingrid:`Room three. She has been on that satellite phone's price list all week without ever using the phone, which I noticed and then stopped noticing.`,
+   teo:`My best guide and the only person here who can dig out the intake in a storm. His record is eleven years old. Please be careful with him; he panics and it looks like guilt.`,
+   yusuf:`Nine seasons. He sees everything through that pass-through and he'll tell you all of it, accurately, whether or not it helps anyone.`
+  },
+  onEvi:{
+   keyregister:{t:`...`, crack:'sabine', fx:{lead:'c_sabine', comp:-40}},
+   keylog:{t:`Twenty-two thirty-one, room twelve, master three. That is not possible. I'm telling you it is not possible.`, fx:{comp:-20}}
+  },
+  crack:{ sabine:`(She stops. Puts both hands flat on the desk.) That is my handwriting. Both entries. — All right. Teodor signed out master three at twenty past ten to get into the cellar, and I went down with him, and we were there until ten past eleven, and I wrote his key line myself so it wouldn't be his name against a key. We have been seeing each other since October. He has been selling my wine since November and I have been letting him. That is what I was hiding, Detective. Not a man's head. Ask me anything now; I've nothing left that's worth the lie.` }
+},
+
+/* ------------------------------------------------ TEO --------------- */
+teo:{
+  name:`Teodor Brandt`, role:`Ski guide & maintenance, 29`, at:'drying', room:null,
+  face:{skin:'#d9a97e',hair:'#c9a86a',cut:'crop',beard:0,hat:'beanie',tint:'#4a3b2c'},
+  voice:{pitch:0.82, rate:1.03, sex:'m'},
+  intro:`You've read the file already, right? Everyone reads the file. Nineteen years old, a bar, a man who wouldn't stop — four years. Eleven years ago. Go on, ask me where I was, I know how this part goes.`,
+  deflect:[`Don't know. I'm outside all day; I miss most of what happens in here.`,
+           `You're going to write down whatever I say, so I'd rather say less.`,
+           `Ask Miss Roux. She knows the building better than I do.`],
+  hints:[`Where were you between ten and eleven?`,`Tell me about the telescope`,`Is this your parka?`,`Who else was moving about?`],
+  topics:[
+   {id:'t_move', kw:['where were you','your movements','what were you doing','account for','alibi','ten and eleven','last night','your rounds','can anyone confirm','were you alone'],
+    say:[{when:{flag:'teo_cracked'}, t:`Cellar. Twenty past ten to about ten past eleven, with Sabine — Miss Roux. We take fourteen bottles a month and a friend of mine moves them in town and we split it, and she pretends it's breakage. That's the crime I did tonight. I was underground with my hands on a wine rack while somebody was on that deck.`},
+     {t:`Rounds. Intake, the drying stove, the plant before the transfer test, the boot racks. On my own, all of it, all night, and nobody saw me because nobody ever sees me, that's the job.`, fx:{flag:'t_lie', tl:[{t:'—',s:`Teo claims solo rounds 22:00–23:15.`}]}}]},
+   {id:'t_scope', kw:['telescope','counterweight','brass','weight','the scope','deck equipment'],
+    say:[{t:`I rebalanced it Wednesday. Brass weight, screws onto a stub on the arm, about two kilos — you spin it on hand-tight, no tool. It was on there Thursday because I checked it Thursday. If it's not on there now, somebody took it off with their fingers in under ten seconds.`,
+      fx:{lead:'l_snow', tl:[{t:'Thu',s:`Teo confirms the brass counterweight was mounted on the telescope two days before the death.`}]}}]},
+   {id:'t_parka', kw:['parka','your coat','red coat','hook','jacket','drying room'],
+    say:[{when:{has:['parka']}, t:`Yeah, hook four, that's mine, and it was wet when I came for it at midnight and I hadn't had it on since the afternoon. I thought a housekeeper had knocked it off into the melt tray. I hung it back and thought nothing. I'm thinking about it now.`, fx:{lead:'l_parkaseen', flag:'teo_parka'}},
+     {t:`Hook four. Guides wear them so we don't get shot by the avalanche patrol. Anyone can take one, the room's never locked, and half the guests borrow them to go out for a smoke.`}]},
+   {id:'t_record', kw:['your record','prison','conviction','history','been inside','assault'],
+    say:[{t:`Four years, out in two and a half, eleven years clean, and you'll still put it in your first paragraph. Ask me anything you want about that night in the bar. Ask me about tonight and I'll tell you I've got more to lose than any of these people and I know it.`, fx:{guard:8}}]},
+   {id:'t_kovar', kw:['about kovar','the victim','elias','what did you think of him','last saw','last see him','last time you saw'],
+    say:[{t:`He talked to me like a person. Asked me about the mountain, not about my record — first guest in six years. He asked me one strange thing on Wednesday: whether the deck could be seen from the guest rooms. I said no, only from the pass. He said good.`, fx:{tl:[{t:'Wed',s:`Kovar asks Teo whether the observation deck is overlooked. It isn't.`}]}}]},
+   {id:'t_who', kw:['who do you think','who did it','your opinion','suspect'],
+    say:[{t:`Not my business and not my place. But if you want mountain sense: nobody goes up that tower in a north wind for pleasure. Whoever went up went up for him.`}]},
+   {id:'t_snow', kw:['snow','outside','weather','avalanche','tracks','below the deck'],
+    say:[{t:`Sixty centimetres since eight and it's still coming. Anything dropped outside tonight is gone until spring unless you dig for it, and you'd want six people and a probe line. I can lead that if your Control asks for it.`, fx:{lead:'l_snow'}}]}
+  ],
+  about:{
+   sabine:`She's fair. She's harder on herself than on anyone. Don't — look, whatever she told you, she's protecting the lodge, not a person.`,
+   vellich:`Wanted a private tour of the pass in a storm warning and offered me money to break the rules. I said no. He told me I'd have said yes ten years ago.`,
+   mira:`Sad. Polite. She was out on the mountain track Wednesday photographing the tower from below for an hour in a whiteout. Guests don't usually do that.`,
+   ingrid:`Smokes on the lower deck and drops the ends in the snow, which I clean up. Every night this week.`,
+   yusuf:`Feeds me before service. Best man here.`
+  },
+  onEvi:{
+   keyregister:{t:`(He looks at his own initials for a long moment.) She wrote that. She wrote my initials so my name wouldn't be on a key line.`, crack:'teo', fx:{lead:'c_teo', comp:-45}},
+   parka:{t:`Wet at midnight. I know. I've been standing here staring at it since you got here, wondering how to say it without it sounding like the exact thing a guilty man says.`, fx:{comp:-15, flag:'teo_parka', lead:'l_parkaseen'}},
+   weight:{t:`That's it. That's the weight off the arm. Two kilos of brass and a rounded head — and you'd hardly have to swing it, you'd just have to drop it on somebody.`, fx:{comp:-5}}
+  },
+  crack:{ teo:`(He sits down on the boot bench.) Fine. FINE. Cellar. Half ten till gone eleven, with Sabine, and before you ask, yes, and before you ask, yes — fourteen bottles a month since November. She writes it off as breakage. I sell them in town. That's what I've been sweating about since you walked in, that and the fact that a man with my record is standing next to a body. I did not go up that tower. My coat did. My coat went up that tower without me in it, and I want to know who put it on.` }
+},
+
+/* ------------------------------------------------ VELLICH ----------- */
+vellich:{
+  name:`Dr. Anton Vellich`, role:`Surgeon, 61 — Room 9`, at:'lounge', room:9,
+  face:{skin:'#e6c8ae',hair:'#b9b3ab',cut:'sweep',beard:0,glasses:1,tint:'#4a3a4a'},
+  voice:{pitch:0.78, rate:0.92, sex:'m'},
+  intro:`Detective. Before we begin: I have given evidence in nineteen coronial inquiries and I have watched a great many careful people ruin themselves by talking. I will help you. I will help you precisely.`,
+  deflect:[`That is either irrelevant or it is a question you should be asking somebody else.`,
+           `I decline, politely, and you may write down that I declined politely.`,
+           `You are fishing, Detective, and I am not a trout.`],
+  hints:[`Where were you all evening?`,`What was in the book about you?`,`Give me your read on the injuries`,`Did you go to his room?`],
+  topics:[
+   {id:'v_move', kw:['where were you','your movements','all evening','account for','alibi','what were you doing','leave the library','did you leave','library','last night','can anyone confirm','upstairs'],
+    say:[{when:{flag:'vellich_cracked'}, t:`I went up at half past nine. I was in his room eleven minutes. I offered him forty thousand to remove chapter nine, which concerns a patient of mine named Lindqvist and a night in 2011 that I have paid for every day since. He let me finish, and then he showed me the dictaphone on the desk and told me it had been running. I came down. I did not go up again. I have spent this evening in that chair drinking a very good Barolo and hating him, which is not a crime.`, fx:{tl:[{t:'21:30',s:`Vellich in Room 12 offering Kovar 40,000 to kill chapter 9. Kovar recorded it.`}]}},
+     {t:`The library, and then this chair, from a little after nine until the porter began screaming. I did not leave the ground floor. I am sixty-one and there is a fire here.`, fx:{flag:'v_lie', tl:[{t:'—',s:`Vellich claims he never left the ground floor after 21:00.`}]}}]},
+   {id:'v_book', kw:['the book','about you','chapter','expose','what did he have','why were you here','invited'],
+    say:[{when:{flag:'vellich_cracked'}, t:`Chapter nine. A boy came in at two in the morning with a bleed I did not see because I had been awake for thirty-one hours and the roster said I was fit. He wrote it as though I had been drinking. I was not drinking. But he had the roster, and the roster is worse than a drink, because the roster is everybody.`},
+     {t:`He implied, over dinner on Tuesday, that a chapter concerned an operation of mine. I told him that if he printed a falsehood I would ruin him in the courts of two countries. That is what a man in my position says. It is not a motive; it is a Tuesday.`}]},
+   {id:'v_med', kw:['injuries','the wound','medical opinion','your read','as a doctor','the body','skull'],
+    say:[{t:`You want my professional read? Very well. That is not a fall. A man who falls puts out his hands — you would have Colles fractures at both wrists and you have none. The occipital wound is a single strike, curved, delivered downward. Somebody stood above and behind him with something heavy and rounded, and he did not raise his arms, which suggests he did not know it was coming or could not react. And Detective — the pupils. Look at the pupils. That man was sedated.`,
+      fx:{lead:'l_notfall', tl:[{t:'—',s:`Vellich (surgeon): downward curved blow from above and behind; victim did not defend; pupils suggest sedation.`}]}}]},
+   {id:'v_gloves', kw:['gloves','nitrile','your bag','medical bag','powder'],
+    say:[{t:`My bag is in room nine and you may open it in front of me. Sutures, ampoules, a laryngoscope, and gloves — powder-free, as every glove in every hospital in Europe has been since roughly 2016, because the powder causes adhesions. If you have found a powdered glove in this building, Detective, it did not come from a doctor. It came from somebody working from an old box, in a trade that still buys them.`, fx:{flag:'v_glove_hint'}}]},
+   {id:'v_who', kw:['who do you think','who did it','your opinion','suspect'],
+    say:[{t:`The investor is frightened and frightened people are loud, and she has been loud all week. The wife is quiet. In my experience of theatres and inquiries, Detective, the quiet one has already decided something.`}]},
+   {id:'v_drink', kw:['whisky','decanter','drink','did you pour','sedative','drug'],
+    say:[{t:`I poured from that decanter at nine. So did he, so did the chef, so, I expect, did half the room. If somebody sedated the man, they did not do it in a communal bottle — you would have had six people snoring in the lounge. They did it in his glass. Which means they were standing next to his glass.`, fx:{lead:'l_notfall'}}]},
+   {id:'v_black', kw:['blackout','power','lights','generator','eleven o clock'],
+    say:[{t:`The manager announced it at dinner with the air of somebody reciting a safety card. Everybody heard it. I remember thinking it was a curious thing to tell a room that contained a man collecting other people's secrets.`}]}
+  ],
+  about:{
+   mira:`She and the victim wrote the Halas story together, eleven years ago — the one with the prize. She has said perhaps forty words this week and thirty of them were to him.`,
+   ingrid:`Palme's fund is a corpse that has not been told yet. She approached me on Wednesday about "sharing the cost of a legal response". I declined.`,
+   sabine:`Competent. Terrified for her lodge. She has been managing this death the way she manages a burst pipe.`,
+   teo:`The boy with the record. Everyone in this building has already decided it's him, which is precisely why it will not be.`,
+   yusuf:`He overcooks fish and he sees everything. Talk to him more than you talk to me.`
+  },
+  onEvi:{
+   keylog:{t:`Twenty-one twenty-six and twenty-one forty-one, his own card, both times. He let somebody in and let them out again fifteen minutes later.`, crack:'vellich', fx:{lead:'c_vellich', comp:-35}},
+   notes:{t:`"V. offered forty to lose chapter nine — recorded it." (He is quiet for a moment.) Well. There it is in his own hand, and I am not going to insult you by improving on it.`, crack:'vellich', fx:{lead:'c_vellich', comp:-40}},
+   glovefrag:{t:`Powdered. As I told you. Detective, powdered nitrile is a darkroom glove — you use powder so the glove doesn't cling when your hands are wet with fixer. Find who is developing film in a ski lodge in January.`, fx:{lead:'l_chem', flag:'v_glove_hint'}},
+   manuscript:{t:`Chapter eleven. (He reads.) Then chapter nine was a foothill. He was going to burn his own house down with the rest of ours. And the woman in chapter eleven has been sitting in that library all week saying nothing at all.`, fx:{comp:-10}}
+  },
+  crack:{ vellich:`(He takes off his glasses and folds them, deliberately.) Yes. Half past nine. Eleven minutes. I offered him forty thousand pounds to remove chapter nine and he let me get all the way to the end of the sentence before he turned the desk lamp so I could see the dictaphone. That is what a professional humiliation feels like, in case you have never had one. I came down, I sat in that chair, and I drank. If I had killed him I would have done it in 2011 when it would have worked.` }
+},
+
+/* ------------------------------------------------ INGRID ------------ */
+ingrid:{
+  name:`Ingrid Palme`, role:`Venture investor, 57 — Room 3`, at:'lounge', room:3,
+  face:{skin:'#ecd0b8',hair:'#d8d3cb',cut:'bob',glasses:0,tint:'#5a4a3a'},
+  voice:{pitch:0.98, rate:1.06, sex:'f'},
+  intro:`Let's be efficient. I have been awake for twenty hours, my telephone doesn't work, and a man I know is dead in a stairwell. Ask me things I can actually answer and I will answer them at speed.`,
+  deflect:[`No. Next.`,
+           `I don't see how that helps either of us.`,
+           `You're circling. If you have something, put it on the table; if you don't, don't waste the hour.`],
+  hints:[`When did you go to bed?`,`Do you smoke?`,`What did Kovar have on you?`,`Did you see anyone on the deck?`],
+  topics:[
+   {id:'i_move', kw:['where were you','your movements','when did you go to bed','account for','alibi','what were you doing','last night','after ten','were you asleep','can anyone confirm'],
+    say:[{when:{flag:'ingrid_cracked'}, t:`Lower deck. Quarter to eleven until about ten past, in a fur coat over a nightdress in a blizzard, which is how much I wanted that conversation. I went out to intercept him coming down from the tower. I never got the chance, because somebody else was already going up.`},
+     {t:`My room by half past ten. Read four pages, slept badly, woke up to shouting. I appreciate that this is the least useful answer in the world, and it is also the true one.`, fx:{flag:'i_lie', tl:[{t:'—',s:`Ingrid claims she was in Room 3 from 22:30.`}]}}]},
+   {id:'i_saw', kw:['did you see anyone','see anything','on the deck','who went up','hear anything','the stair'],
+    say:[{when:{flag:'ingrid_cracked'}, t:`Three minutes past eleven, near enough — I know because the deck lights had just died and I was swearing about it. Somebody came out of the side door and up the outer stair to the tower. Red staff parka, hood up, head down. Small. Went up fast, the way you go up when you've decided. Four, five minutes later they came down faster and went straight back in through the side door. And in between there was a noise like a heavy door slamming once. Just once.`,
+      fx:{lead:'l_parkaseen', tl:[{t:'23:03',s:`Palme: small figure in red staff parka climbs the outer stair to the deck.`},{t:'23:05',s:`Palme: a single heavy sound from the tower.`},{t:'23:08',s:`Palme: the figure comes down fast and re-enters by the side door.`}]}},
+     {when:{}, t:`I saw the inside of my eyelids. If you want a witness, find one who was awake.`, fx:{guard:6}}]},
+   {id:'i_smoke', kw:['smoke','cigarette','do you smoke','smoking','ashtray'],
+    say:[{when:{flag:'ingrid_cracked'}, t:`Twenty-two years, and I have told my board, my daughter and my insurer that I stopped. So yes, I stand out in the weather at midnight like a schoolgirl. That is the whole of my dark secret and I would have preferred to keep it.`},
+     {t:`I gave up in 2004. (She holds your eye a beat too long.) Next question.`, fx:{flag:'i_smoke_lie'}}]},
+   {id:'i_book', kw:['the book','about you','chapter','expose','what did he have','why are you here','fund'],
+    say:[{t:`Chapter seven, apparently. My fund is in a state that a hostile writer could describe as fraud and a friendly accountant would describe as timing. Nine hundred people's pensions sit inside that difference. I came up here to buy a delay, not a deletion — six months and the difference stops mattering. He wouldn't take a meeting. Tonight I decided to stop being asked.`,
+      fx:{tl:[{t:'—',s:`Palme: came to the lodge to buy a six-month delay on chapter 7.`}]}}]},
+   {id:'i_kovar', kw:['about kovar','the victim','elias','know him','relationship','last saw','last see him','last time you saw'],
+    say:[{t:`I funded a documentary of his in 2016 and he thanked me publicly and then spent four years looking for a reason to un-thank me. That's what they're like. He wasn't cruel. He was just entirely unable to leave a stone unturned, including the ones holding a wall up.`}]},
+   {id:'i_who', kw:['who do you think','who did it','your opinion','suspect'],
+    say:[{when:{flag:'ingrid_cracked'}, t:`I saw a small person in a guide's parka and my first thought was "that's the boy" and my second thought, three seconds later, was "no, that's not how he walks". I've been carrying the second thought around for three hours.`},
+     {t:`I think you should look at the staff, and I think you already know that's a lazy answer, and I think I'd like a drink.`}]},
+   {id:'i_black', kw:['blackout','power','lights','generator','dark'],
+    say:[{t:`The manager announced it at dinner. Nine minutes, eleven o'clock. Everyone at that table wrote it down behind their eyes; I certainly did. It's the only nine minutes this week that nothing in this building was watching.`}]}
+  ],
+  about:{
+   mira:`She has been in that library four days with a camera bag and no interest in photographing anything. When he walked into a room she watched the door he came through, not him.`,
+   vellich:`He wanted us to share lawyers, which means he wanted me to pay for lawyers.`,
+   sabine:`Efficient. Bought and sold before she's forty if she wants it.`,
+   teo:`The boy? Everyone here wants it to be the boy because it costs them nothing.`,
+   yusuf:`The best thing in this building.`
+  },
+  onEvi:{
+   cigdna:{t:`(She looks at the report for a long time.) Well. That's that, then.`, crack:'ingrid', fx:{lead:'c_ingrid', comp:-50}},
+   cig:{t:`Somebody smokes. This is a ski lodge full of Europeans, Detective.`, fx:{comp:-8}},
+   parkalab:{t:`Long dark hair. (She sets down her glass.) I want to be careful now, because I have been in enough boardrooms to know what happens to the person who says the name first. But you have my picture: small, red parka, hood up, three minutes past eleven.`, fx:{comp:-10, lead:'l_parkaseen'}}
+  },
+  crack:{ ingrid:`(She lights one, right there in the lounge, and nobody stops her.) All right. I was on the lower deck from a quarter to eleven, because I intended to catch him coming down and make my offer where nobody could hear it. I never made it. At three minutes past eleven somebody went up that outer stair ahead of me in one of the guides' red parkas — small, hood up, quick — and I did what nine hundred pensioners pay me to do, which is nothing, quietly, until I know which way it goes. Then there was a sound like a door slamming once. Then they came down and went in. And I stood in the snow and finished my cigarette, Detective, because I am a coward, and because I thought I had just watched somebody else solve my problem for me.` }
+},
+
+/* ------------------------------------------------ MIRA (killer) ----- */
+mira:{
+  name:`Mira Kovar`, role:`Photojournalist, 36 — Room 7`, at:'library', room:7,
+  face:{skin:'#e3c1a2',hair:'#1d1713',cut:'long',tint:'#33404f'},
+  voice:{pitch:1.06, rate:0.94, sex:'f'},
+  intro:`I know how this goes — I've sat on your side of it two hundred times. You'll be gentle with me for eleven minutes because I'm the widow, and then you'll start again from the beginning. Skip to the second part. He'd have wanted you to.`,
+  deflect:[`I don't know. I've spent four days in a room not knowing things.`,
+           `You're asking me to guess about people I photograph rather than understand.`,
+           `Is that a question or is that you watching my face?`,
+           `I've told you what I have. Twice, now.`],
+  hints:[`Where were you after ten?`,`Tell me about the new book`,`Who was Adrian Foss?`,`Did you use the satellite phone?`],
+  topics:[
+   {id:'m_move', kw:['where were you','your movements','after ten','account for','alibi','what were you doing','your room','last night','can anyone confirm','were you alone'],
+    say:[{when:{flag:'mira_cracked'}, t:`You know where I was.`},
+     {when:{comp:[0,55]}, t:`In my room. From a quarter past ten. Reading. — Please stop looking at me like that and just say the thing you're building up to.`, fx:{guard:5}},
+     {t:`The lounge until about a quarter past ten, then my room. I was working — I edit at night, it's a habit from filing to a deadline. I didn't come out again until the shouting.`, fx:{flag:'m_room_lie', tl:[{t:'—',s:`Mira claims she was in Room 7 from 22:15.`}]}}]},
+   {id:'m_book', kw:['the book','new book','manuscript','what was he writing','the expose','chapter'],
+    say:[{when:{flag:'mira_cracked'}, t:`It was about me. It was always going to be about me. He spent four days here letting three frightened people believe the book was about them, so that I'd have four days of him being kind to me at breakfast before he took my life apart on page two hundred and ten.`},
+     {when:{has:['manuscript']}, t:`I haven't read it. He didn't show me. We haven't worked together in six years and he doesn't— didn't— send me drafts.`, fx:{flag:'m_read_lie', comp:-8}},
+     {t:`Something about hospitals, something about a fund. He was very pleased with himself, which meant it was good. He never told me the shape of a book until it was finished; he thought describing it out loud used it up.`, fx:{flag:'m_read_lie'}}]},
+   {id:'m_foss', kw:['adrian foss','foss','halas','petr','the source','the prize','eleven years ago','your story'],
+    say:[{when:{flag:'mira_cracked'}, t:`Adrian Foss was a name I typed at four in the morning in a hotel in Ostrava because the piece needed one more voice and I had run out of days. Petr Halas went to prison on the strength of a paragraph I made up, and he died in there of an abscess in his jaw, and I have paid for a mass for him every year for nine years, which does exactly as much good as you'd think.`},
+     {when:{has:['manuscript']}, t:`(A pause of exactly the wrong length.) Where did you get that name?`, fx:{comp:-20, flag:'m_foss_slip', lead:'c_mira_read'}},
+     {t:`Foss was a source on the story that made us. He never showed his face — that was the arrangement. Halas was the man who went to prison because of what Foss said. Why?`, fx:{comp:-10}}]},
+   {id:'m_phone', kw:['satellite phone','sat phone','phone','did you call','the call','publisher','rosewell'],
+    say:[{when:{flag:'mira_cracked'}, t:`I called London at two minutes to ten to find out whether the chapter had already gone. If it had gone, there was nothing to do but wait for the world to end. It hadn't gone. That is the entire reason he is dead — a courier who couldn't get up the pass until Tuesday.`},
+     {when:{has:['publisher']}, t:`(She looks at the wall for four seconds.) A woman. Well. There are three women in this building.`, fx:{comp:-22, lead:'c_mira_call'}},
+     {t:`I haven't touched it. I wouldn't know where it is — the office, presumably? I've had no signal and no interest; there's nobody I want to talk to.`, fx:{flag:'m_phone_lie', tl:[{t:'—',s:`Mira denies using the satellite phone.`}]}}]},
+   {id:'m_elias', kw:['about elias','your husband','marriage','relationship','ex husband','loved','divorce'],
+    say:[{when:{flag:'mira_cracked'}, t:`Nine years married, six divorced, and we still couldn't be in a room without finishing each other's paragraphs. He told me at dinner on Tuesday that he loved me. He meant it. He was going to publish anyway. Both of those were true at once and that is the part nobody will print.`},
+     {t:`We were married for nine years and worked together for eleven. You don't get over somebody you shared a byline with; you just stop having to. He asked me to come up here. I said no twice. Then I came.`, fx:{tl:[{t:'—',s:`Kovar personally invited Mira to the lodge; she declined twice, then came.`}]}}]},
+   {id:'m_last', kw:['last time you saw','when did you last see him','last saw','last see him','speak to him','say to you'],
+    say:[{when:{flag:'mira_cracked'}, t:`On the deck. Three minutes past eleven, in the dark, with the wind taking half of what he said. He told me he had the Halas letter. He said I should hear it from him first. He was being kind, and I have never in my life been so frightened as I was by that kindness.`},
+     {t:`The lounge, about ten. He said "don't disappear on me tomorrow" and went to get his whisky. That's it. That's the last thing.`}]},
+   {id:'m_who', kw:['who do you think','who did it','your opinion','suspect'],
+    say:[{when:{flag:'mira_cracked'}, t:`Me. Ask a better question.`},
+     {t:`The doctor was humiliated on Tuesday and the investor is about to lose other people's money. Either of them had a night to fix it. I'd start with the one who keeps volunteering his medical opinion.`, fx:{guard:4}}]},
+   {id:'m_camera', kw:['camera','photograph','film','darkroom','develop','chemicals','pictures'],
+    say:[{when:{flag:'mira_cracked'}, t:`I develop in the field because I don't trust a card I can't hold. The gloves are for the fixer. I have used the same box for four years. I never once thought of them as evidence, which tells you how good I actually am at this.`},
+     {t:`I shoot film for long-form. It slows you down, which is the point. I develop as I go — there's a changing bag and a tank in my kit, and I hang the negatives over the bath. Is that a strange thing to be asked about?`, fx:{comp:-6, lead:'l_chem'}}]},
+   {id:'m_parka', kw:['parka','red coat','staff coat','drying room','borrowed a coat'],
+    say:[{when:{flag:'mira_cracked'}, t:`It was hanging by the side door and it was red and I took it because it was the fastest way to stop being a guest and start being a shape in the snow. I hung it back on the same hook. I don't know why I bothered.`},
+     {t:`I've never been in the drying room. My boots are in my room.`, fx:{flag:'m_parka_lie', comp:-6}}]},
+   {id:'m_pills', kw:['sleeping pills','zolpidem','medication','pills','prescription','tablets'],
+    say:[{when:{flag:'mira_cracked'}, t:`Two of them, crushed, in a whisky he poured himself at ten past ten and left on the landing table while he went up to look at the sky. I didn't want him unconscious. I wanted him slow, and unsure, and easy to talk to. I have thought about that sentence for three hours and it does not improve.`},
+     {t:`I take something to sleep, yes. Since Prague. I don't see what that has to do with anything and I'd rather it wasn't in a file.`, fx:{comp:-10, guard:5}}]}
+  ],
+  about:{
+   vellich:`He's been sweating since Tuesday. Elias let him think chapter nine was the centre of the book. That was deliberate — Elias liked people to feel important right up until they weren't.`,
+   ingrid:`She wanted a meeting all week. He wouldn't give her one. He said no to her so gently that she kept coming back for more of it.`,
+   sabine:`She's protecting something small. People with something small to hide look exactly like people with something enormous to hide, which is inconvenient for you.`,
+   teo:`He's frightened of you, and he ought to be, because he's the one everyone will want it to be.`,
+   yusuf:`He watched me all week from that pass-through. I noticed because I do the same thing for a living.`
+  },
+  onEvi:{
+   keylog:{t:`Twenty-three twenty-nine. (She reads it again.) That's my card, yes. — I must have propped the door. I do that. I prop the door when I'm carrying things.`, fx:{comp:-18, lead:'c_mira_room', flag:'m_room_broken'}},
+   satlog:{t:`Then somebody used it. There are sixteen people in this building.`, fx:{comp:-12}},
+   publisher:{t:`(She looks at the wall for four seconds.) A woman, asking for chapter eleven. By number. — You've been very patient with me, Detective.`, fx:{comp:-24, lead:'c_mira_call', flag:'m_call_broken'}},
+   manuscript:{t:`(She doesn't take it. She reads the first line from where she sits and then closes her eyes.) He typed the letter H and I have been waiting eleven years for somebody to type the letter H.`, fx:{comp:-24, lead:'c_mira_read', flag:'m_read_broken'}},
+   notes:{t:`"Tell her tonight, on the deck, alone. She has a right to hear it from me first." — He kept his appointments, Elias. All his life.`, fx:{comp:-20}},
+   parkalab:{t:`Fixer on the cuff. (She holds out her hands and turns them over, as if checking.) Everything I own smells of fixer.`, fx:{comp:-22, flag:'m_parka_broken'}},
+   parka:{t:`It's a coat. It's a staff coat on a staff hook.`, fx:{comp:-8}},
+   glovefrag:{t:`Powdered. — I use powdered. So does every wedding photographer in Europe.`, fx:{comp:-15}},
+   gloves:{t:`(The torn glove, the crescent missing at the base of the thumb.) Yes. That's mine. That's from my bin.`, fx:{comp:-30, flag:'m_glove_broken'}},
+   zolppack:{t:`Nineteen left. You counted. (Almost a laugh.) Of course you counted.`, fx:{comp:-22, flag:'m_pill_broken'}},
+   weight:{t:`It came off the arm in my hand like it wanted to. That's — that is what somebody would say. Somebody who'd done it.`, fx:{comp:-20}},
+   boots:{t:`Short stride, loose heel. You're describing a woman in a man's boot.`, fx:{comp:-12}},
+   tox:{t:`Four times a therapeutic dose. He'd have been leaning on the rail. He'd have been easy.`, fx:{comp:-15}},
+   medreport:{t:`From above and behind. So he was looking out at the pass. That's — that's where he always looked.`, fx:{comp:-10}},
+   cigdna:{t:`Ingrid was out there? (Something crosses her face and she puts it away.) Then Ingrid was out there.`, fx:{comp:-14}},
+   deckscene:{t:`I've photographed that telescope. Everybody has. It's the thing you photograph here.`, fx:{comp:-6}},
+   tumbler:{t:`He always left it on the landing table. He'd take it up, put it down, look at the sky, come back for it.`, fx:{comp:-10}}
+  },
+  crack:{ mira:`(She is very still. When she speaks it is in the flat, level voice of somebody reading their own copy back.)
+
+Two tablets, crushed, into a whisky he left on the landing table at ten past ten while he went up to look at the sky. His parka — no, Teo's parka, off the hook by the side door, because a guest crossing a courtyard is a person and a guide crossing a courtyard is weather. Out through the side door at three minutes past eleven, up the outer stair, in the nine minutes she stood up at dinner and gave us.
+
+He was at the north rail. He was pleased to see me. He said, "I have Halas's letter — his sister sent it in March. I've had it seven months and I couldn't work out how to tell you." Seven months of breakfasts, and he was going to publish it, and he wanted me to hear it from him first, as a kindness, as though there is a kind way to say: everything you are is a thing you stole from a dead baker.
+
+The weight came off the arm in my hand. It unscrewed. It took two seconds. He had turned back to the pass because he had said his piece and he thought the difficult part was over.
+
+I threw it over the rail and I put him down the stair so it would be a fall, and I took the glass, and I hung the coat back on the right hook, which is the detail I would have caught in anybody else's copy.
+
+I invented Adrian Foss in a hotel room because the piece needed one more voice. Petr Halas got four years and died in the fourth one. I have known that for nine years and I have gone on being the woman who won the prize. He was going to make me be the other thing instead, and I found that I would rather he wasn't in the world.
+
+(She puts her hands on the table, palms down.) It's your caution now, Detective. I know the words. Say them properly — he'd have wanted them said properly.` }
+}
+};
+
+/* =====================================================================
+   POLICE RADIO — Control, pathology, forensics, technical
+   ===================================================================== */
+const VOICES_R = {
+  CTL:{n:`Control (Sgt. Mensah)`, pitch:0.8, rate:1.0, sex:'m'},
+  ME :{n:`Dr. Okonjo, pathology`, pitch:1.14, rate:1.05, sex:'f'},
+  FOR:{n:`Ostrow, forensics`,     pitch:1.0,  rate:1.08, sex:'f'},
+  TEC:{n:`Farrow, technical`,     pitch:1.2,  rate:1.12, sex:'m'},
+  SAR:{n:`Mountain team`,         pitch:0.72, rate:0.95, sex:'m'},
+  YOU:{n:`You`,                   pitch:1.0,  rate:1.0,  sex:'m'}
+};
+
+const REQS = [
+ {id:'r_me', label:`Request a pathologist's exam`, min:25,
+  kw:['post mortem','pathologist','medical examiner','examine the body','autopsy','cause of death','me exam'],
+  need:['body'], needMsg:`Control wants you to have actually looked at the body first.`,
+  ack:[{w:'YOU',t:`Control, from the lodge. I need pathology on the body before anybody moves him.`},
+       {w:'CTL',t:`Received. Dr Okonjo is on the line from the county mortuary — she'll walk it with you by voice. Photographs where you can, and don't let anyone tidy that stairwell.`}],
+  res:[{w:'ME',t:`Detective, Okonjo. Working from your description and your photographs. Cause of death is a depressed fracture of the occipital region, right of midline. Rounded object, three centimetres, single blow, delivered downward from above and behind.`},
+       {w:'ME',t:`And write this down: his wrists are clean. A conscious man falling down a staircase breaks his wrists. He never put his hands out. He was struck first and fell afterwards. Time of death, twenty-two forty-five to twenty-three fifteen. This is a homicide.`},
+       {w:'CTL',t:`Logged as homicide, twenty-four dash zero one one seven. Detective, that changes your night — nobody leaves that building.`}],
+  evi:['medreport'], tl:{t:'—',s:`Death confirmed as homicide: single downward blow, then the fall.`}},
+
+ {id:'r_tox', label:`Ask for a toxicology screen`, min:40,
+  kw:['toxicology','tox screen','blood work','was he drugged','drugs in his blood','poison'],
+  need:['medreport'], needMsg:`You need the pathologist on the case before she'll run bloods.`,
+  ack:[{w:'YOU',t:`Doctor, can you flash-screen his bloods? Something about the way he went up those stairs bothers me.`},
+       {w:'ME',t:`I can run a screen off the field kit. Forty minutes. If you're right, you'll be looking for whoever stood next to his glass.`}],
+  res:[{w:'ME',t:`Screen's back. Alcohol point zero four — two drinks. And zolpidem at roughly four times a therapeutic dose. He has no such prescription.`},
+       {w:'ME',t:`At that level he'd be unsteady on his feet and slow in his speech about twenty minutes after taking it. Sedated, Detective, then struck. Somebody prepared this.`}],
+  evi:['tox']},
+
+ {id:'r_search', label:`Request a grid search in the snow`, min:45,
+  kw:['search the snow','grid search','dig','under the deck','below the rail','mountain team','probe'],
+  need:['deckscene'], needMsg:`Control won't pull a team out into a blizzard on a hunch — work the deck first.`,
+  ack:[{w:'YOU',t:`Control, I need bodies with probes on the north side of the tower. Something went over that rail.`},
+       {w:'CTL',t:`I can give you the lodge's own guides and two shovels — nothing's coming up that pass tonight. Mark me a box off the rail and they'll probe it in lines. Give it three quarters of an hour in this weather.`}],
+  res:[{w:'SAR',t:`Control, mountain team. We've got something at sixty centimetres, three metres out from the rail, near enough dead under the drop line. Brass. Heavy. Looks like a counterweight off a telescope, and there's matter on the head of it.`},
+       {w:'CTL',t:`Bag it, don't clean it, and get it to Ostrow. Detective — you've got a weapon.`}],
+  evi:['weight'], tl:{t:'—',s:`Brass telescope counterweight recovered from snow below the north rail.`}},
+
+ {id:'r_weightlab', label:`Send the weapon to forensics`, min:35,
+  kw:['examine the weight','lab the weapon','forensics on the weight','test the counterweight','fingerprints on the weapon'],
+  need:['weight'], needMsg:`Find the weapon first.`,
+  ack:[{w:'YOU',t:`Ostrow, the counterweight's coming to you. It's been wiped — I want everything that survives a wipe.`},
+       {w:'FOR',t:`Wipes are optimistic. People clean surfaces; they never clean threads.`}],
+  res:[{w:'FOR',t:`Blood and two hairs on the head, both the victim's. Ridge detail: nothing, as advertised. But in the threading, where it screwed onto the arm, I have a crescent of blue nitrile — torn off while somebody spun it loose in a hurry.`},
+       {w:'FOR',t:`And it's dusted inside with cornstarch. That's a POWDERED glove. Every first-aid kit in that lodge is powder-free and so is any doctor's bag made this decade. Powdered nitrile is a darkroom glove, Detective. Find who's developing film up there.`}],
+  evi:['glovefrag'], lead:'l_chem'},
+
+ {id:'r_cigdna', label:`DNA the cigarette end`, min:30,
+  kw:['dna on the cigarette','test the cigarette','saliva','dna the butt','lab the cigarette'],
+  need:['cig'], needMsg:`You'd need to find a cigarette end first.`,
+  ack:[{w:'YOU',t:`One filter, frozen, off the lower deck. I want the saliva.`},
+       {w:'FOR',t:`Frozen is a gift. I've got elimination swabs from all six of your adults — Control took them when you arrived. Half an hour.`}],
+  res:[{w:'FOR',t:`Single-source profile, female, and it matches your elimination sample from Ingrid Palme. She was standing one flight under a murder inside the window for the time of death.`},
+       {w:'CTL',t:`Noted. That's a woman who told you twice she was asleep.`}],
+  evi:['cigdna']},
+
+ {id:'r_parkalab', label:`Send the parka to forensics`, min:30,
+  kw:['test the parka','lab the coat','forensics on the parka','hair on the collar','examine the coat'],
+  need:['parka'], needMsg:`You haven't got a parka in evidence.`,
+  ack:[{w:'YOU',t:`Ostrow — a staff parka, still wet at two in the morning. Hairs on the collar and something on the cuff.`},
+       {w:'FOR',t:`Wet is good. Wet means recent. Send it.`}],
+  res:[{w:'FOR',t:`Collar hairs: female, long, dark, and on elimination they're consistent with Mira Kovar. The coat belongs to Teodor Brandt, who is fair and shaved to the scalp.`},
+       {w:'FOR',t:`And the cuff carries ammonium thiosulfate with a whisper of acetic acid. Photographic fixer and stop bath. Same chemistry as the powder glove story. Detective, somebody in that building is running a darkroom.`}],
+  evi:['parkalab']},
+
+ {id:'r_tech', label:`Send the laptop to the technical unit`, min:60,
+  kw:['crack the laptop','technical unit','decrypt','open the laptop','get into the computer','forensic imaging'],
+  need:['laptop'], needMsg:`Bag the laptop from Room 12 first.`,
+  ack:[{w:'YOU',t:`Control, his laptop's encrypted. Can technical do anything from where they are?`},
+       {w:'CTL',t:`Farrow can work from the image if you read it to him over the link, but it's an hour of your night and I'm not promising you anything.`},
+       {w:'TEC',t:`Journalists back up, sir. They all back up. Give me an hour.`}],
+  res:[{w:'TEC',t:`Got him. He kept a plaintext working copy in a cloud draft folder, dated tonight. It's a book about four people, and Detective — the last chapter isn't about any of the guests you're looking at.`},
+       {w:'TEC',t:`Chapter eleven. "The Fabrication." It's about the story that made him and his wife famous eleven years ago, and about a source called Adrian Foss who he established this spring never existed. She invented him. A baker named Petr Halas went to prison on that testimony and died there.`},
+       {w:'CTL',t:`Detective — that's your motive, and it isn't the one you've spent your night on.`}],
+  evi:['manuscript'], tl:{t:'—',s:`Chapter 11 recovered: Kovar was about to expose Mira Kovar's fabricated source.`}},
+
+ {id:'r_pub', label:`Have Control call the publisher`, min:25,
+  kw:['call the publisher','ring london','rosewell','contact the publisher','who made the call','trace the call'],
+  need:['satlog'], needMsg:`You'd need the phone log before Control will chase a number.`,
+  ack:[{w:'YOU',t:`Control, there's a four-minute call off the lodge sat phone at twenty-one fifty-eight, to a London publisher. Nobody's claimed it. Can you get their night desk?`},
+       {w:'CTL',t:`I can, and I'll take it as a statement. Give me twenty minutes and a strong coffee.`}],
+  res:[{w:'CTL',t:`Rosewell and Hyde, night desk, statement taken. A woman called at nine fifty-eight, calm, said she was Mr Kovar's assistant. She asked one question and one only: had Chapter Eleven arrived yet.`},
+       {w:'CTL',t:`They told her nothing had come in and the courier couldn't get up the pass before Tuesday. She thanked them and rang off. Detective — she asked for that chapter by its number. You only do that if you've read it, or if you've been told it exists.`}],
+  evi:['publisher']},
+
+ {id:'r_warrant', label:`Ask for authority to search Room 7`, min:15,
+  kw:['search room seven','search her room','warrant','authority to search','search mira','room 7'],
+  need:2, needAny:['publisher','parkalab','manuscript','glovefrag'],
+  needMsg:`Control will not turn over a guest's room on a feeling. Put at least two pieces of evidence on the record that point at Mira Kovar specifically.`,
+  ack:[{w:'YOU',t:`Control, I want room seven. I can put reasons on the record.`},
+       {w:'CTL',t:`Read them to me. — ...Right. That'll hold. Duty magistrate is awake anyway; give me a quarter of an hour and take the manager with you as a witness.`}],
+  res:[{w:'CTL',t:`Authority granted, twenty-four dash zero one one seven, search of room seven, Aurora Lodge, occupant Mira Kovar. The manager has the master. Log everything you touch, Detective — this one's going to be read out in a courtroom.`}],
+  unlock:'room7'},
+
+ {id:'r_priors', label:`Run background on everyone`, min:30,
+  kw:['background','records','priors','criminal record','run checks','who are these people','history'],
+  need:[],
+  ack:[{w:'YOU',t:`Control, run the six of them for me. Everything, including the civil stuff.`},
+       {w:'CTL',t:`Half an hour. The civil stuff is usually where the money is.`}],
+  res:[{w:'CTL',t:`Brandt, Teodor: one conviction, assault, aged nineteen, four years, released eleven years ago, clean since. Roux, Sabine: nothing, but the lodge has filed three insurance claims for stock breakage in five months.`},
+       {w:'CTL',t:`Vellich, Anton: two malpractice actions settled with non-disclosure, one of them 2011. Palme, Ingrid: her fund is under a soft regulatory look — nothing public yet.`},
+       {w:'CTL',t:`Kovar, Mira: no record. Shares a 2015 press prize with the deceased for the Halas investigation. And Detective — the Halas conviction was quashed posthumously in March this year. Somebody reopened it.`}],
+  tl:{t:'Mar',s:`Petr Halas's conviction quashed posthumously — the case was reopened in March.`}, lead:null},
+
+ {id:'r_status', label:`Ask Control where you stand`, min:5, kw:['where do i stand','where i stand','status','sum up','recap','what have we got','summarise','summarize','where am i up to'],
+  need:[], dynamic:'status'}
+];
+
+/* ambient scanner traffic — plays when the scanner is on */
+const CHATTER = [
+ [{w:'CTL',t:`All units, Cairn Range, be advised the pass is closed at marker fourteen. Nothing on wheels above the tree line until the plough gets through, estimate zero six hundred.`},
+  {w:'SAR',t:`Received, Control. We're digging the intake at the lodge and we're not going anywhere either.`}],
+ [{w:'FOR',t:`Control, Ostrow. Tell your detective the elimination samples came in clean and labelled, which is the nicest thing that's happened to me tonight.`},
+  {w:'CTL',t:`I'll pass it on. He's been told worse.`}],
+ [{w:'ME',t:`Control, pathology. Note for the file: the stairwell is at two degrees. Rigor will be slow and I don't want anybody working backwards off body temperature and embarrassing themselves in court.`},
+  {w:'CTL',t:`Noted, doctor.`}],
+ [{w:'TEC',t:`Control, technical. The lodge's corridor cameras write to a local box and the box lost power at twenty-two fifty-eight with the rest of the building. Nine minutes of nothing, and I can't invent it.`},
+  {w:'CTL',t:`Nine minutes is a long time in a small building.`}],
+ [{w:'CTL',t:`Control to all: press office have had two calls about a death at the Aurora Lodge and we haven't released a thing. Somebody in that building has been talking to London.`},
+  {w:'FOR',t:`Or somebody in that building phoned London before anybody was dead.`}],
+ [{w:'SAR',t:`Control, mountain team. Snow's at seventy centimetres and drifting on the north side. Anything on that side of the tower is buried and staying buried unless we're told to dig.`},
+  {w:'CTL',t:`Understood. Detective, that's your call to make and it's a slow one, so make it early.`}],
+ [{w:'ME',t:`Control — and this is not for the file yet — the pupils in the detective's photographs are wrong for a simple head injury. If somebody up there asks me whether that man was drugged, my answer is going to be "screen him".`},
+  {w:'CTL',t:`I'll make sure he hears it.`}],
+ [{w:'FOR',t:`Control, general note for the scene log: the victim's own drinking glass hasn't turned up with the body. If your detective finds it, I want it before anybody washes it.`},
+  {w:'CTL',t:`Relayed.`}],
+ [{w:'TEC',t:`Control, technical. Publisher's night desk has rung US back, unprompted. They're rattled. They say the assistant who called them tonight didn't sound like an assistant.`},
+  {w:'CTL',t:`Get a statement, Farrow. Names, times, exact words.`}],
+ [{w:'CTL',t:`Control to the lodge: relief is zero six ten at the earliest. After that it stops being your scene, detective, and starts being a committee's.`}]
+];
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const START_MIN = 10, END_MIN = 370;   /* 00:10 -> 06:10 */
+const COST = { ask:3, present:3, act:4, move:2, radio:2, look:1 };
+
+const S = {
+  min:START_MIN, loc:'stairwell', subj:null,
+  evi:new Set(), leads:new Set(), flags:new Set(), tl:[],
+  asked:{}, comp:{}, guard:{}, pending:[], radio:[], acts:new Set(), reqs:new Set(),
+  scanner:false, voiceOn:true, over:false, started:false, chatterAt:45, newEvi:new Set()
+};
+for(const id in PEOPLE){ S.comp[id]=100; S.guard[id]=0; }
+
+const hhmm = m => String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const el = id => document.getElementById(id);
+const norm = s => (' '+s.toLowerCase().replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ')+' ');
+
+/* =====================================================================
+   VOICE OUT — speech synthesis with per-character casting + radio FX
+   ===================================================================== */
+const Voice = (()=>{
+  const synth = window.speechSynthesis;
+  let pool=[], cast={}, ready=false, queue=[], busy=false, ac=null, noise=null, ngain=null;
+
+  function build(){
+    if(!synth) return;
+    const all = synth.getVoices().filter(v=>/^en/i.test(v.lang));
+    if(!all.length) return;
+    const F=/(female|woman|samantha|victoria|karen|moira|tessa|fiona|serena|zira|hazel|susan|allison|ava|joanna|salli|kimberly|amy|emma|libby|sonia|aria|jenny|michelle|nova)/i;
+    const M=/(male|man|daniel|alex|fred|tom|george|oliver|ryan|arthur|guy|brian|matthew|david|mark|james|thomas|eric|liam|christopher|roger)/i;
+    const fem=all.filter(v=>F.test(v.name)), mal=all.filter(v=>M.test(v.name));
+    const rest=all.filter(v=>!F.test(v.name)&&!M.test(v.name));
+    const take=(sex,i)=>{
+      const a = sex==='f' ? (fem.length?fem:rest.length?rest:all) : (mal.length?mal:rest.length?rest:all);
+      return a[i % a.length];
+    };
+    let fi=0, mi=0;
+    const order=[...Object.keys(PEOPLE).map(k=>[k,PEOPLE[k].voice]), ...Object.keys(VOICES_R).map(k=>[k,VOICES_R[k]])];
+    for(const [k,cfg] of order){ cast[k] = take(cfg.sex, cfg.sex==='f'?fi++:mi++); }
+    pool=all; ready=true;
+  }
+  if(synth){ build(); synth.onvoiceschanged = build; }
+
+  function audio(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ac; }
+  function startStatic(){
+    const c=audio(); if(!c) return;
+    try{
+      const len=c.sampleRate*2, buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+      for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*0.5;
+      noise=c.createBufferSource(); noise.buffer=buf; noise.loop=true;
+      const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900;
+      const lp=c.createBiquadFilter(); lp.type='lowpass';  lp.frequency.value=2600;
+      ngain=c.createGain(); ngain.gain.value=0.028;
+      noise.connect(hp); hp.connect(lp); lp.connect(ngain); ngain.connect(c.destination);
+      noise.start();
+    }catch(e){}
+  }
+  function stopStatic(){ try{ if(noise){ noise.stop(); noise.disconnect(); noise=null; } }catch(e){} }
+  function blip(hz,dur,vol){
+    const c=audio(); if(!c) return;
+    try{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type='square'; o.frequency.value=hz; g.gain.value=vol||0.05;
+      o.connect(g); g.connect(c.destination); o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+(dur||0.07));
+      o.stop(c.currentTime+(dur||0.09));
+    }catch(e){}
+  }
+
+  function enqueue(text, who, isRadio, onStart, onEnd){
+    queue.push({text, who, isRadio, onStart, onEnd});
+    if(!busy) next();
+  }
+  function next(){
+    if(!queue.length){ busy=false; stopStatic(); return; }
+    busy=true;
+    const job=queue.shift();
+    job.onStart && job.onStart();
+    if(!S.voiceOn || !synth){ setTimeout(()=>{ job.onEnd&&job.onEnd(); next(); }, Math.min(2400, 260+job.text.length*11)); return; }
+    if(!ready) build();
+    const cfg = PEOPLE[job.who] ? PEOPLE[job.who].voice : (VOICES_R[job.who]||{pitch:1,rate:1});
+    const clean = job.text.replace(/\([^)]*\)/g,' ').replace(/—/g,', ').replace(/\s+/g,' ').trim();
+    if(!clean){ job.onEnd&&job.onEnd(); return next(); }
+    const u=new SpeechSynthesisUtterance(clean);
+    if(cast[job.who]) u.voice=cast[job.who];
+    u.pitch=Math.max(0,Math.min(2,cfg.pitch||1));
+    u.rate =Math.max(.5,Math.min(2,(cfg.rate||1)*(job.isRadio?1.06:1)));
+    u.volume=1;
+    if(job.isRadio){ startStatic(); blip(1180,.06,.05); } else stopStatic();
+    let done=false;
+    const fin=()=>{ if(done)return; done=true; if(job.isRadio) blip(760,.05,.04); job.onEnd&&job.onEnd(); next(); };
+    u.onend=fin; u.onerror=fin;
+    try{ synth.speak(u); }catch(e){ fin(); }
+    /* chrome watchdog: some builds silently drop long utterances */
+    setTimeout(()=>{ if(!done && !synth.speaking) fin(); }, 700);
+  }
+  return {
+    say:enqueue,
+    stop(){ queue.length=0; busy=false; stopStatic(); try{ synth&&synth.cancel(); }catch(e){} },
+    warm(){ audio(); if(ac&&ac.state==='suspended') ac.resume(); if(synth&&!ready) build(); },
+    get ready(){ return ready; }
+  };
+})();
+
+/* =====================================================================
+   VOICE IN — speech recognition (hold to talk)
+   ===================================================================== */
+const Mic = (()=>{
+  const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+  let rec=null, live=false, finalTxt='', supported=!!SR, denied=false;
+  function make(){
+    if(!SR) return null;
+    const r=new SR();
+    r.lang='en-GB'; r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+    r.onresult=e=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal) finalTxt+=t+' '; else interim+=t;
+      }
+      el('say').value=(finalTxt+interim).replace(/\s+/g,' ').trim();
+      note((finalTxt+interim).trim()? 'listening…' : 'listening… say something');
+    };
+    r.onerror=e=>{
+      live=false; el('mic').classList.remove('live');
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        denied=true; note('<b>microphone blocked</b> — type your questions instead, or open this page in its own tab');
+      } else if(e.error==='no-speech'){ note('didn\'t catch that — hold the mic and speak up'); }
+      else note('mic error: '+e.error+' — you can still type');
+    };
+    r.onend=()=>{
+      el('mic').classList.remove('live');
+      if(live){ live=false; const t=el('say').value.trim(); if(t) submit(t); }
+    };
+    return r;
+  }
+  function note(h){ el('micNote').innerHTML=h; }
+  function start(){
+    if(!supported){ note('<b>voice input needs Chrome or Edge</b> — typing works everywhere'); el('say').focus(); return; }
+    if(live) return;
+    Voice.stop(); Voice.warm();
+    finalTxt=''; el('say').value='';
+    rec = rec||make(); if(!rec) return;
+    try{ rec.start(); live=true; el('mic').classList.add('live'); note('listening…'); }
+    catch(e){ try{ rec.stop(); }catch(_){} }
+  }
+  function stop(){ if(!live||!rec) return; try{ rec.stop(); }catch(e){} }
+  return {start, stop, note, get supported(){return supported}, get denied(){return denied}, get live(){return live}};
+})();
+
+/* =====================================================================
+   LOG
+   ===================================================================== */
+function line(kind, who, text, opts){
+  const L=el('log'); const d=document.createElement('div');
+  d.className='line '+kind;
+  const nm = who? `<div class="nm">${who}<span class="tick">${hhmm(S.min)}</span></div>`:'';
+  d.innerHTML = nm+`<div class="bub">${text.replace(/\n\n/g,'</div><div class="bub" style="margin-top:8px">')}</div>`;
+  L.appendChild(d);
+  L.scrollTop=L.scrollHeight;
+  if(opts&&opts.speak!==false){
+    const pid=opts&&opts.pid;
+    Voice.say(text, opts&&opts.voice || pid || 'CTL', !!(opts&&opts.radio),
+      ()=>{ if(pid&&pid===S.subj) el('portrait').classList.add('talking'); },
+      ()=>{ el('portrait').classList.remove('talking'); });
+  }
+  return d;
+}
+const sys = t => line('sys','',t,{speak:false});
+const beat = t => line('beat','',t,{speak:false});
+
+/* =====================================================================
+   TIME
+   ===================================================================== */
+function tick(mins){
+  if(S.over) return;
+  S.min+=mins;
+  /* delayed radio results */
+  const due=S.pending.filter(p=>p.due<=S.min);
+  S.pending=S.pending.filter(p=>p.due>S.min);
+  due.forEach(p=>deliver(p.req));
+  /* ambient scanner */
+  if(S.scanner && S.min>=S.chatterAt){
+    S.chatterAt=S.min+Math.round(40+Math.random()*35);
+    const c=CHATTER[Math.floor(Math.random()*CHATTER.length)];
+    playRadio(c, true);
+  }
+  paintBar();
+  if(S.min>=END_MIN && !S.over) timeUp();
+}
+function paintBar(){
+  el('clockChip').innerHTML='TIME <b>'+hhmm(S.min)+'</b>';
+  const left=Math.max(0,END_MIN-S.min);
+  el('untilChip').innerHTML='RELIEF IN <b>'+Math.floor(left/60)+'h '+String(left%60).padStart(2,'0')+'m</b>';
+  el('untilChip').classList.toggle('warnpulse', left<=60);
+  const n=[...S.leads].filter(l=>LEADS[l]&&LEADS[l].c).length;
+  el('leadChip').innerHTML='CONTRADICTIONS <b>'+n+'</b>';
+  el('cEvi').textContent=S.evi.size;
+  el('cLead').textContent=S.leads.size;
+}
+
+/* =====================================================================
+   EFFECTS
+   ===================================================================== */
+function addEvi(id, quiet){
+  if(!EVI[id] || S.evi.has(id)) return false;
+  S.evi.add(id); S.newEvi.add(id);
+  if(!quiet){
+    line('evi','Evidence logged — '+EVI[id].n, EVI[id].d+`<div class="tagline" style="margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--brass)">▸ ${EVI[id].tag}</div>`, {speak:false});
+  }
+  renderCase(); paintBar();
+  return true;
+}
+function addLead(id){
+  if(!id||!LEADS[id]||S.leads.has(id)) return;
+  S.leads.add(id);
+  const L=LEADS[id];
+  line('sys','', (L.c?'⚠ CONTRADICTION NOTED — ':'▸ NEW LINE OF INQUIRY — ')+L.t.replace(/^CONTRADICTION — /,''));
+  renderCase(); paintBar();
+}
+function addTl(e){
+  if(!e) return;
+  (Array.isArray(e)?e:[e]).forEach(x=>{
+    if(!S.tl.some(y=>y.t===x.t&&y.s===x.s)) S.tl.push({t:x.t,s:x.s});
+  });
+  S.tl.sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+}
+function fx(f, pid){
+  if(!f) return;
+  if(f.evi) (Array.isArray(f.evi)?f.evi:[f.evi]).forEach(e=>addEvi(e));
+  if(f.lead) addLead(f.lead);
+  if(f.tl) addTl(f.tl);
+  if(f.flag) (Array.isArray(f.flag)?f.flag:[f.flag]).forEach(x=>S.flags.add(x));
+  if(pid){
+    if(f.comp) S.comp[pid]=Math.max(0,Math.min(100,S.comp[pid]+f.comp));
+    if(f.guard) S.guard[pid]=Math.max(0,Math.min(100,S.guard[pid]+f.guard));
+  }
+  renderMeters();
+}
+function crack(pid){
+  const p=PEOPLE[pid];
+  if(!p||!p.crack||S.flags.has(pid+'_cracked')) return false;
+  S.flags.add(pid+'_cracked');
+  S.comp[pid]=0; S.guard[pid]=0;
+  const txt=p.crack[pid]||Object.values(p.crack)[0];
+  setTimeout(()=>{
+    line('them',p.name,txt,{pid});
+    if(pid==='mira'){ setTimeout(()=>endGame('confession'), 400); }
+    else addLead(pid==='sabine'?'c_sabine':pid==='teo'?'c_teo':pid==='ingrid'?'c_ingrid':'c_vellich');
+    renderMeters();
+  }, 500);
+  return true;
+}
+
+/* =====================================================================
+   RADIO
+   ===================================================================== */
+function playRadio(exchange, ambient){
+  exchange.forEach(x=>{
+    const v=VOICES_R[x.w]||VOICES_R.CTL;
+    const nm = x.w==='YOU' ? 'You — on the radio' : v.n;
+    S.radio.push({n:nm,t:x.t,at:hhmm(S.min)});
+    line('radio', (ambient?'📻 ':'')+nm, x.t, {voice:x.w, radio:true});
+  });
+  renderCase();
+}
+function request(r){
+  if(S.reqs.has(r.id)){ sys('Control has already actioned that request.'); return; }
+  /* prerequisites */
+  if(Array.isArray(r.need)){
+    const missing=r.need.filter(e=>!S.evi.has(e));
+    if(missing.length){ line('radio','Control (Sgt. Mensah)', r.needMsg||`Negative, Detective. Give me something to put on the docket first.`,{voice:'CTL',radio:true}); tick(1); return; }
+  } else if(typeof r.need==='number'){
+    const got=(r.needAny||[]).filter(e=>S.evi.has(e)).length;
+    if(got<r.need){ line('radio','Control (Sgt. Mensah)', r.needMsg,{voice:'CTL',radio:true}); tick(1); return; }
+  }
+  if(r.dynamic==='status'){ statusReport(); tick(COST.radio); return; }
+  S.reqs.add(r.id);
+  playRadio(r.ack);
+  if(r.min>0){
+    S.pending.push({due:S.min+r.min, req:r});
+    sys(`Control will come back to you in about ${r.min} minutes.`);
+  } else deliver(r);
+  tick(COST.radio);
+  renderScene();
+}
+function deliver(r){
+  playRadio(r.res);
+  if(r.evi) r.evi.forEach(e=>addEvi(e));
+  if(r.lead) addLead(r.lead);
+  if(r.tl) addTl(r.tl);
+  if(r.unlock){ LOCS[r.unlock].locked=false; sys(`${LOCS[r.unlock].name} is now open to you.`); }
+  renderCase(); renderScene(); paintBar();
+}
+function statusReport(){
+  const contras=[...S.leads].filter(l=>LEADS[l]&&LEADS[l].c);
+  const open=REQS.filter(r=>!S.reqs.has(r.id) && (Array.isArray(r.need)? r.need.every(e=>S.evi.has(e)) : true) && r.min>0);
+  const lines=[
+    {w:'CTL',t:`Where you stand, Detective: ${S.evi.size} exhibit${S.evi.size===1?'':'s'} logged, ${contras.length} contradiction${contras.length===1?'':'s'} on the record, and ${Math.floor((END_MIN-S.min)/60)} hours ${((END_MIN-S.min)%60)} minutes before this stops being your scene.`}
+  ];
+  if(S.pending.length) lines.push({w:'CTL',t:`Outstanding with the lab: ${S.pending.map(p=>p.req.label.replace(/^(Request|Ask for|Send|Have|Run|DNA) /i,'')).join('; ')}.`});
+  if(open.length) lines.push({w:'CTL',t:`Available to you right now and not yet asked for: ${open.slice(0,3).map(o=>o.label).join('; ')}.`});
+  if(!contras.length) lines.push({w:'CTL',t:`No contradictions yet. Nobody has told you a provable lie, which either means they're honest or you haven't caught up with them.`});
+  playRadio(lines);
+}
+
+/* =====================================================================
+   DIALOGUE MATCHING
+   ===================================================================== */
+function score(t, kws){
+  let s=0;
+  for(const k of kws){
+    const kk=k.toLowerCase();
+    if(kk.indexOf(' ')>=0){ if(t.indexOf(' '+kk)>=0||t.indexOf(kk+' ')>=0) s+=4; }
+    else if(new RegExp('\\b'+kk.replace(/[^a-z0-9']/g,'')+'\\b').test(t)) s+=1.5;
+  }
+  return s;
+}
+const NAME_KW = {
+  sabine:['sabine','roux','the manager','manager'],
+  vellich:['vellich','anton','the doctor','doctor','surgeon'],
+  mira:['mira','the wife','his wife','ex wife','the widow','widow','photographer'],
+  ingrid:['ingrid','palme','the investor','investor'],
+  teo:['teo','teodor','brandt','the guide','guide','handyman'],
+  yusuf:['yusuf','demir','the chef','chef','cook'],
+  kovar:['elias','kovar','the victim','the deceased','victim']
+};
+function whoMentioned(t){
+  let best=null,bs=0;
+  for(const id in NAME_KW){
+    const s=score(t,NAME_KW[id]);
+    if(s>bs){bs=s;best=id;}
+  }
+  return bs>=1.5?best:null;
+}
+function eviMentioned(t){
+  let best=null,bs=0;
+  for(const id in EVI){
+    if(!S.evi.has(id)) continue;
+    const s=score(t,EVI[id].kw||[]);
+    if(s>bs){bs=s;best=id;}
+  }
+  return bs>=3?best:null;
+}
+const PRESENT_VERBS=['show','present','confront','explain this','explain that','look at this','read this','account for','what about the','how do you explain','i have here','this says','then why does','riddle me'];
+function isPresenting(t){ return PRESENT_VERBS.some(v=>t.indexOf(v)>=0); }
+
+function whenOK(w, pid){
+  if(!w) return true;
+  if(w.has && !w.has.every(e=>S.evi.has(e))) return false;
+  if(w.not && w.not.some(e=>S.evi.has(e))) return false;
+  if(w.flag && !S.flags.has(w.flag)) return false;
+  if(w.noflag && S.flags.has(w.noflag)) return false;
+  if(w.comp && pid){ const c=S.comp[pid]; if(c<w.comp[0]||c>w.comp[1]) return false; }
+  return true;
+}
+function pickSay(topic, pid){
+  for(const v of topic.say){ if(whenOK(v.when, pid)) return v; }
+  return topic.say[topic.say.length-1];
+}
+function bestTopic(p, t){
+  let best=null, bs=-99, braw=0;
+  for(const tp of p.topics){
+    const raw=score(t,tp.kw);
+    if(raw<1.4) continue;
+    const key=p.id+':'+tp.id;
+    const adj=raw-(S.asked[key]?1.2*S.asked[key]:0);
+    if(adj>bs){bs=adj;best=tp;braw=raw;}
+  }
+  return braw>=1.4?best:null;
+}
+
+/* =====================================================================
+   ACTIONS: move, examine, interview, present, ask
+   ===================================================================== */
+function go(locId, silent){
+  if(S.over) return;
+  const L=LOCS[locId]; if(!L) return;
+  if(L.locked){ line('sys','',L.lockMsg,{speak:false}); return; }
+  if(S.loc!==locId){ S.loc=locId; tick(COST.move); }
+  const here=Object.keys(PEOPLE).filter(k=>PEOPLE[k].at===locId);
+  if(S.subj && !here.includes(S.subj)) setSubject(null);
+  if(!silent){ beat(`<b style="color:var(--brass);font-family:var(--mono);font-size:11px;letter-spacing:.14em">${L.name.toUpperCase()}</b><br>${L.desc}`); }
+  renderScene(); renderTalk();
+}
+function doAct(a){
+  if(S.over) return;
+  if(a.go){ go(a.go); return; }
+  if(!(LOCS[S.loc].acts||[]).some(x=>x.id===a.id)){ sys(`You aren't in that room.`); return; }
+  if(a.need && !a.need.every(e=>S.evi.has(e))){ sys(`Not yet — there's something you haven't looked at first.`); return; }
+  if(S.acts.has(a.id) && !a.repeat){ sys(`You've already worked that over.`); return; }
+  S.acts.add(a.id);
+  tick(COST.act);
+  if(a.say) beat(a.say);
+  if(a.evi) a.evi.forEach(e=>addEvi(e));
+  if(a.fx) fx(a.fx);
+  if(a.tl) addTl(a.tl);
+  renderScene(); renderCase();
+}
+function setSubject(pid){
+  S.subj=pid; renderTalk(); renderScene();
+}
+function interview(pid){
+  const p=PEOPLE[pid]; if(!p) return;
+  if(PEOPLE[pid].at!==S.loc){ go(PEOPLE[pid].at, true); beat(`You find ${p.name} in the ${LOCS[p.at].name.toLowerCase()}.`); }
+  const first = !S.flags.has('met_'+pid);
+  setSubject(pid);
+  if(first){ S.flags.add('met_'+pid); line('them',p.name,p.intro,{pid}); tick(1); }
+  renderTalk();
+}
+function stonewalled(pid){
+  const p=PEOPLE[pid];
+  if(S.guard[pid]<80) return false;
+  S.guard[pid]-=14; tick(5); renderMeters();
+  line('them',p.name,`(They fold their arms and look at the middle distance.) `+p.deflect[0]+` Come back when you've got something on paper.`,{pid});
+  return true;
+}
+function present(eid){
+  if(S.over) return;
+  const pid=S.subj;
+  if(!pid){ sys(`Nobody here to show it to.`); return; }
+  if(!S.evi.has(eid)){ sys(`You don't have that in evidence yet.`); return; }
+  const p=PEOPLE[pid], e=EVI[eid];
+  line('me','You',`(You put <b>${e.n}</b> on the table in front of them and wait.)`,{speak:false});
+  tick(COST.present);
+  if(stonewalled(pid)) return;
+  const r=p.onEvi && p.onEvi[eid];
+  if(r){
+    fx(r.fx,pid);
+    if((r.crack || S.comp[pid]<=0) && !S.flags.has(pid+'_cracked')){
+      if(r.t && r.t!=='...') line('them',p.name,r.t,{pid});
+      crack(pid); renderCase(); return;
+    }
+    line('them',p.name,r.t,{pid});
+  }else{
+    S.guard[pid]=Math.min(100,S.guard[pid]+7);
+    line('them',p.name,`(They glance at it for less time than it deserves.) ${p.deflect[Math.floor(Math.random()*p.deflect.length)]}`,{pid});
+    renderMeters();
+  }
+  renderCase();
+}
+function askPerson(pid, text){
+  if(S.over) return;
+  const p=PEOPLE[pid], t=norm(text);
+  if(stonewalled(pid)) return;
+  tick(COST.ask);
+
+  /* presenting evidence by voice */
+  const em=eviMentioned(t);
+  if(em && (isPresenting(t) || (p.onEvi&&p.onEvi[em]&&score(t,EVI[em].kw)>=6))){ present(em); return; }
+
+  /* asking about another person */
+  const w=whoMentioned(t);
+  const topic=bestTopic(p,t);
+  const topicScore = topic? score(t,topic.kw):0;
+  if(w && w!=='kovar' && w!==pid && p.about && p.about[w] && topicScore<4){
+    S.asked[pid+':about_'+w]=(S.asked[pid+':about_'+w]||0)+1;
+    if(S.asked[pid+':about_'+w]>1){ line('them',p.name,`I've given you my read on ${PEOPLE[w].name.split(' ')[0]}. It hasn't improved.`,{pid}); return; }
+    line('them',p.name,p.about[w],{pid});
+    return;
+  }
+  if(topic){
+    const key=pid+':'+topic.id;
+    const rep=S.asked[key]||0;
+    S.asked[key]=rep+1;
+    const v=pickSay(topic,pid);
+    if(rep>0 && !v.when){ line('them',p.name,`(A flicker of impatience.) I've answered that. ${v.t.split('. ').slice(0,1).join('. ')}. Same as before.`,{pid}); S.guard[pid]=Math.min(100,S.guard[pid]+6); renderMeters(); return; }
+    fx(v.fx,pid);
+    line('them',p.name,v.t,{pid});
+    if(S.comp[pid]<=0) crack(pid);
+    return;
+  }
+  /* accusation without evidence */
+  if(/\b(you killed|did you kill|you did it|murderer|you murdered|confess)\b/.test(t)){
+    S.guard[pid]=Math.min(100,S.guard[pid]+22); renderMeters();
+    line('them',p.name,`(Flat.) No. And if that's the level we're working at, Detective, I'd like to see what you've actually got before I say another word.`,{pid});
+    return;
+  }
+  S.guard[pid]=Math.min(100,S.guard[pid]+3); renderMeters();
+  line('them',p.name,p.deflect[Math.floor(Math.random()*p.deflect.length)],{pid});
+}
+
+/* =====================================================================
+   INPUT ROUTER
+   ===================================================================== */
+function submit(raw){
+  const text=(raw||'').trim();
+  if(!text) return;
+  el('say').value='';
+  if(S.over){ sys('The case is closed.'); return; }
+  Voice.warm();
+  const t=norm(text);
+  line('me','You',text,{speak:false});
+
+  if(/\b(help|how do i play|instructions|what can i do)\b/.test(t) && t.length<40){ helpModal(); return; }
+  if(/\b(scanner|listen in|police channel|tune in)\b/.test(t)){ toggleScanner(); return; }
+  if(/\b(i accuse|make the arrest|arrest|charge (him|her|them)|name the killer)\b/.test(t)){ accuseModal(); return; }
+  if(/\b(look around|look about|describe|where am i|what do i see)\b/.test(t)){ tick(COST.look); beat(LOCS[S.loc].desc); return; }
+
+  /* movement */
+  if(/\b(go to|walk to|head to|take me to|move to|go back to|upstairs to|down to)\b/.test(t)){
+    let best=null,bs=0;
+    for(const k in LOCS){ const s=score(t,[LOCS[k].name.toLowerCase(),...LOCS[k].name.toLowerCase().split(/[\s—]+/).filter(x=>x.length>3)]); if(s>bs){bs=s;best=k;} }
+    if(best&&bs>=1.5){ go(best); return; }
+  }
+
+  /* radio */
+  const radioAddr=/\b(control|dispatch|forensics|ostrow|okonjo|farrow|technical|over the radio|call in|request)\b/.test(t);
+  let br=null,brs=0;
+  for(const r of REQS){ const s=score(t,r.kw); if(s>brs){brs=s;br=r;} }
+  if(br && (brs>=4 || (radioAddr&&brs>=1.5))){ request(br); return; }
+  if(radioAddr && !br){ playRadio([{w:'CTL',t:`Say again, Detective — and tell me what you want actioned. Pathology, a search, a lab, the technical unit, a background check, or a search authority.`}]); tick(1); return; }
+
+  /* switching subject */
+  const w=whoMentioned(t);
+  if(w && w!=='kovar' && /\b(talk to|speak to|interview|question|ask|find|go and see|see|bring me|next)\b/.test(t) && (!S.subj||w!==S.subj)){
+    interview(w);
+    const rest=text.replace(new RegExp(NAME_KW[w].join('|'),'ig'),' ').replace(/\b(talk to|speak to|interview|question|ask|find|go and see|about)\b/ig,' ').trim();
+    if(rest.length>8) setTimeout(()=>askPerson(w,rest),50);
+    return;
+  }
+  if(S.subj){ askPerson(S.subj,text); return; }
+  if(w && w!=='kovar'){ interview(w); return; }
+
+  /* location actions from the floor */
+  const L=LOCS[S.loc];
+  for(const a of (L.acts||[])){ if(score(t,[a.label.toLowerCase()])>=4){ doAct(a); return; } }
+  sys(`Nobody is in front of you. Pick someone to question, walk to another room, or put a request to Control on the radio.`);
+}
+function toggleScanner(){
+  S.scanner=!S.scanner;
+  el('btnScanner').classList.toggle('on',S.scanner);
+  if(S.scanner){
+    S.chatterAt=S.min+5;
+    line('radio','📻 Scanner','Channel open. You leave the handset on the table, turned down, and the county talks to itself while you work.',{voice:'CTL',radio:true});
+    const c=CHATTER[Math.floor(Math.random()*CHATTER.length)];
+    setTimeout(()=>playRadio(c,true),300);
+  } else { sys('Scanner off.'); }
+  renderCase();
+}
+
+/* =====================================================================
+   PORTRAITS (procedural noir avatars)
+   ===================================================================== */
+function portrait(pid){
+  const p=PEOPLE[pid], f=p.face, g='g_'+pid;
+  const dark=c=>c; const hair=f.hair;
+  let H='';
+  if(f.cut==='bun')  H=`<path d="M31 42c0-14 8-22 19-22s19 8 19 22c0-9-6-13-19-13s-19 4-19 13z" fill="${hair}"/><circle cx="50" cy="17" r="7" fill="${hair}"/>`;
+  if(f.cut==='long') H=`<path d="M30 46c0-17 9-26 20-26s20 9 20 26v30c-4-2-6-10-6-22 0-6-6-9-14-9s-14 3-14 9c0 12-2 20-6 22z" fill="${hair}"/>`;
+  if(f.cut==='bob')  H=`<path d="M29 48c0-18 9-27 21-27s21 9 21 27v10c-3 0-4-6-4-13 0-7-7-10-17-10s-17 3-17 10c0 7-1 13-4 13z" fill="${hair}"/>`;
+  if(f.cut==='crop') H=`<path d="M31 42c0-14 8-22 19-22s19 8 19 22c-2-8-8-11-19-11s-17 3-19 11z" fill="${hair}"/>`;
+  if(f.cut==='sweep')H=`<path d="M30 43c0-15 9-23 20-23 9 0 16 5 19 14-6-4-13-5-21-3-7 2-13 6-18 12z" fill="${hair}"/>`;
+  let hat='';
+  if(f.hat==='chef')  hat=`<path d="M34 24h32v-6c6 0 9-4 9-9s-5-8-9-6c-1-5-6-8-11-6-3-4-11-4-14 0-5-2-10 1-11 6-4-2-9 1-9 6s3 9 9 9z" fill="#e8e6df" opacity=".92"/>`;
+  if(f.hat==='beanie')hat=`<path d="M29 34c0-14 9-22 21-22s21 8 21 22z" fill="#8a3f2e"/><rect x="28" y="32" width="44" height="7" rx="3" fill="#a04c37"/>`;
+  const glasses=f.glasses?`<g stroke="#cfd6de" stroke-width="1.5" fill="none" opacity=".85"><circle cx="42" cy="45" r="6.5"/><circle cx="58" cy="45" r="6.5"/><path d="M48.5 45h3M35.5 44l-4-2M64.5 44l4-2"/></g>`:'';
+  const beard=f.beard?`<path d="M34 48c0 14 7 22 16 22s16-8 16-22c0 8-6 12-16 12s-16-4-16-12z" fill="${hair}" opacity=".9"/>`:'';
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${f.tint}"/><stop offset="1" stop-color="#0a0e13"/></linearGradient>
+    <radialGradient id="${g}l" cx=".3" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="100" height="100" fill="url(#${g})"/><rect width="100" height="100" fill="url(#${g}l)"/>
+  <path d="M8 100c0-19 19-29 42-29s42 10 42 29z" fill="#0d1219"/>
+  <path d="M12 100c0-16 17-25 38-25s38 9 38 25z" fill="${f.tint}" opacity=".55"/>
+  <rect x="43" y="56" width="14" height="17" rx="6" fill="${dark(f.skin)}" opacity=".8"/>
+  <ellipse cx="50" cy="44" rx="19" ry="23" fill="${f.skin}"/>
+  <path d="M50 21a19 23 0 0 0-19 23 19 23 0 0 0 4 14A17 21 0 0 1 50 21z" fill="#fff" opacity=".1"/>
+  ${beard}${H}${hat}
+  <ellipse cx="42" cy="45" rx="2.1" ry="2.4" fill="#14100e"/><ellipse cx="58" cy="45" rx="2.1" ry="2.4" fill="#14100e"/>
+  <path d="M38 39q4-2 8 0M54 39q4-2 8 0" stroke="#14100e" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".75"/>
+  <path d="M50 47v5" stroke="#00000055" stroke-width="1.4" stroke-linecap="round"/>
+  ${glasses}
+  <g class="mouth" style="transform-origin:50px 58px"><path d="M44 58q6 3 12 0" stroke="#3a2020" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>
+  </svg>`;
+}
+(function(){ const s=document.createElement('style');
+  s.textContent='.portrait.talking .mouth{animation:talk .26s infinite alternate}@keyframes talk{from{transform:scaleY(.5)}to{transform:scaleY(1.5)}}';
+  document.head.appendChild(s); })();
+
+/* =====================================================================
+   MAP
+   ===================================================================== */
+const MAPBOX={
+  lounge:[12,44,96,54,'Great Lounge'], library:[12,102,96,40,'Library'], cellar:[12,146,96,30,'Cellar ▼'],
+  kitchen:[114,44,76,44,'Kitchen'], office:[114,92,76,36,'Office'], drying:[114,132,76,44,'Drying Rm'],
+  stairwell:[198,118,62,58,'Stairwell'], deck:[198,44,62,62,'Deck ▲'],
+  room12:[268,44,52,30,'Rm 12'], room7:[268,78,52,30,'Rm 7'], plant:[268,146,52,30,'Plant']
+};
+function mapSVG(){
+  let r='';
+  for(const k in MAPBOX){
+    const [x,y,w,h,lbl]=MAPBOX[k];
+    const L=LOCS[k];
+    const undone=(L.acts||[]).some(a=>!a.go && !S.acts.has(a.id));
+    const here=S.loc===k;
+    const ppl=Object.keys(PEOPLE).filter(p=>PEOPLE[p].at===k).length;
+    r+=`<g class="roomHit ${here?'here':''}" data-go="${k}">
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${L.locked?'#12161c':'#151d26'}" stroke="${L.locked?'#2a3038':'#2c3947'}" stroke-width="1"${L.locked?' stroke-dasharray="3 3"':''}/>
+      <text class="roomLbl" x="${x+5}" y="${y+12}">${lbl}</text>
+      ${undone&&!L.locked?`<circle cx="${x+w-7}" cy="${y+7}" r="2.6" fill="#d7a54a"/>`:''}
+      ${ppl?`<text x="${x+5}" y="${y+h-6}" class="roomLbl" style="fill:#5fa8c7">${'●'.repeat(ppl)}</text>`:''}
+      ${L.locked?`<text x="${x+w-14}" y="${y+h-6}" class="roomLbl">🔒</text>`:''}
+    </g>`;
+  }
+  return `<svg viewBox="0 0 332 196">
+  <rect width="332" height="196" fill="#0c1117"/>
+  <text x="12" y="24" class="roomLbl" style="font-size:8px;fill:#4d5b6b">AURORA LODGE — GROUND FLOOR &amp; NORTH TOWER</text>
+  <text x="198" y="36" class="roomLbl" style="fill:#4d5b6b">TOWER</text>
+  <text x="268" y="36" class="roomLbl" style="fill:#4d5b6b">GUEST ROOMS</text>
+  <path d="M190 66h8M190 110h8M190 154h8M260 60h8M260 92h8M260 160h8M229 106v12" stroke="#2c3947" stroke-width="1"/>
+  <path d="M108 71h6M108 122h6M108 160h6" stroke="#2c3947" stroke-width="1"/>
+  ${r}</svg>`;
+}
+
+/* =====================================================================
+   RENDERERS
+   ===================================================================== */
+function renderScene(){
+  const L=LOCS[S.loc];
+  const here=Object.keys(PEOPLE).filter(k=>PEOPLE[k].at===S.loc);
+  el('hereLbl').textContent=L.name;
+  const acts=(L.acts||[]).map(a=>{
+    const done=S.acts.has(a.id)&&!a.go;
+    const blocked=a.need&&!a.need.every(e=>S.evi.has(e));
+    return `<button class="act ${done?'done':''} ${a.evi&&!done&&!blocked?'hot':''}" data-act="${a.id}" ${done?'disabled':''}>${a.go?'↗ ':''}${a.label}${done?' ✓':''}</button>`;
+  }).join('');
+  const avail=REQS.filter(r=>!S.reqs.has(r.id)).map(r=>{
+    const ok = Array.isArray(r.need) ? r.need.every(e=>S.evi.has(e))
+             : typeof r.need==='number' ? (r.needAny||[]).filter(e=>S.evi.has(e)).length>=r.need : true;
+    return ok?`<button class="act" data-req="${r.id}">📻 ${r.label}</button>`:'';
+  }).join('');
+  const pend=S.pending.map(p=>`<div style="font-family:var(--mono);font-size:11px;color:var(--ink-faint);padding:2px 0">⏳ ${p.req.label} — due ${hhmm(p.due)}</div>`).join('');
+  el('sceneBody').innerHTML=`
+    <div class="mapWrap">${mapSVG()}</div>
+    <div class="locCard">
+      <h3>${L.name}</h3><div class="meta">${L.sub||''}</div>
+      <p>${L.desc}</p>
+      <div class="actRow">${acts||'<span class="emptyNote" style="padding:6px">Nothing further here.</span>'}</div>
+    </div>
+    ${here.length?`<div class="locCard"><div class="meta">Present in this room</div><div class="who">${
+      here.map(k=>`<button class="whoBtn" data-int="${k}">${portrait(k)}<span>${PEOPLE[k].name}${S.flags.has(k+'_cracked')?' <span style="color:var(--good)">✓</span>':''}</span></button>`).join('')
+    }</div></div>`:''}
+    <div class="locCard"><div class="meta">Radio — put a request to Control</div>
+      <div class="actRow">${avail||'<span style="color:var(--ink-faint);font-size:12px">Everything you can ask for is already running.</span>'}</div>
+      ${pend?`<div style="margin-top:8px">${pend}</div>`:''}
+    </div>`;
+  el('sceneBody').querySelectorAll('[data-go]').forEach(n=>n.onclick=()=>go(n.dataset.go));
+  el('sceneBody').querySelectorAll('[data-act]').forEach(n=>n.onclick=()=>{
+    const a=(LOCS[S.loc].acts||[]).find(x=>x.id===n.dataset.act); if(a) doAct(a); });
+  el('sceneBody').querySelectorAll('[data-req]').forEach(n=>n.onclick=()=>{
+    const r=REQS.find(x=>x.id===n.dataset.req); if(r) request(r); });
+  el('sceneBody').querySelectorAll('[data-int]').forEach(n=>n.onclick=()=>{ interview(n.dataset.int); focusPane('paneTalk'); });
+}
+
+function renderMeters(){
+  const pid=S.subj;
+  if(!pid){ el('meters').innerHTML=''; return; }
+  const c=S.comp[pid], g=S.guard[pid];
+  el('meters').innerHTML=`
+   <div class="meter"><div class="mlbl"><span>Composure</span><span>${c}</span></div><div class="mbar comp"><i style="width:${c}%"></i></div></div>
+   <div class="meter"><div class="mlbl"><span>Guard</span><span>${g}</span></div><div class="mbar guard"><i style="width:${g}%"></i></div></div>`;
+}
+function renderTalk(){
+  const pid=S.subj;
+  if(!pid){
+    el('portrait').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#10161e"/><path d="M50 30a13 13 0 1 1 0 26 13 13 0 0 1 0-26M20 92c0-17 13-27 30-27s30 10 30 27z" fill="#1e2833"/></svg>`;
+    el('subjName').textContent='No one';
+    el('subjRole').textContent='Pick someone in the room, or move to find them';
+    el('meters').innerHTML='';
+  }else{
+    const p=PEOPLE[pid];
+    el('portrait').innerHTML=portrait(pid);
+    el('subjName').innerHTML=p.name+(S.flags.has(pid+'_cracked')?' <span style="font-size:11px;color:var(--good);font-family:var(--mono);letter-spacing:.1em">BROKEN</span>':'');
+    el('subjRole').textContent=p.role;
+    renderMeters();
+  }
+  /* hint chips */
+  const hs=[];
+  if(pid){
+    PEOPLE[pid].hints.forEach(h=>hs.push(`<button class="hint" data-say="${h.replace(/"/g,'&quot;')}">${h}</button>`));
+    Object.keys(PEOPLE).filter(k=>k!==pid&&S.flags.has('met_'+k)).slice(0,3)
+      .forEach(k=>hs.push(`<button class="hint" data-say="What do you make of ${PEOPLE[k].name}?">On ${PEOPLE[k].name.split(' ')[0]}…</button>`));
+    [...S.evi].slice(-8).forEach(e=>hs.push(`<button class="hint evid" data-evi="${e}">▣ Present: ${EVI[e].n}</button>`));
+  }else{
+    ['Look around','Control, I need a pathologist on the body','Interview the chef','Ask Control where I stand']
+      .forEach(h=>hs.push(`<button class="hint" data-say="${h}">${h}</button>`));
+  }
+  el('hints').innerHTML=hs.join('');
+  el('hints').querySelectorAll('[data-say]').forEach(n=>n.onclick=()=>submit(n.dataset.say));
+  el('hints').querySelectorAll('[data-evi]').forEach(n=>n.onclick=()=>present(n.dataset.evi));
+}
+
+let caseTab='evidence';
+function renderCase(){
+  const B=el('caseBody');
+  if(caseTab==='evidence'){
+    if(!S.evi.size){ B.innerHTML='<div class="emptyNote">No exhibits logged. Work the scene — start with the body.</div>'; return; }
+    B.innerHTML=[...S.evi].reverse().map(id=>{
+      const e=EVI[id], isNew=S.newEvi.has(id);
+      return `<div class="card ${isNew?'newish':''}"><button class="chead" data-x="${id}">
+        <span class="cico" style="color:var(--brass)">${ico(e.ico)}</span>
+        <span class="ctitle"><b>${e.n}</b><span>${e.src}</span></span>
+        <span style="color:var(--ink-faint)">▾</span></button>
+        <div class="cbody hidden" id="cb_${id}"><p>${e.d}</p><div class="tagline">▸ ${e.tag}</div>
+        ${S.subj?`<button class="act" style="margin-top:8px" data-pres="${id}">Put this to ${PEOPLE[S.subj].name.split(' ')[0]}</button>`:''}</div></div>`;
+    }).join('');
+    B.querySelectorAll('[data-x]').forEach(n=>n.onclick=()=>{
+      S.newEvi.delete(n.dataset.x); el('cb_'+n.dataset.x).classList.toggle('hidden'); });
+    B.querySelectorAll('[data-pres]').forEach(n=>n.onclick=()=>{ present(n.dataset.pres); focusPane('paneTalk'); });
+  }
+  else if(caseTab==='people'){
+    B.innerHTML=Object.keys(PEOPLE).map(k=>{
+      const p=PEOPLE[k], met=S.flags.has('met_'+k), broke=S.flags.has(k+'_cracked');
+      return `<div class="card"><button class="chead" data-int="${k}">
+        <span class="cico" style="padding:0;overflow:hidden">${portrait(k)}</span>
+        <span class="ctitle"><b>${p.name}</b><span>${p.role}</span></span>
+        <span style="font-family:var(--mono);font-size:9.5px;color:${broke?'var(--good)':met?'var(--brass)':'var(--ink-faint)'}">${broke?'BROKEN':met?'MET':'—'}</span>
+        </button><div class="cbody"><p style="font-size:12.5px">Found in the ${LOCS[p.at].name.toLowerCase()}.${met?` Composure ${S.comp[k]}, guard ${S.guard[k]}.`:''}</p></div></div>`;
+    }).join('');
+    B.querySelectorAll('[data-int]').forEach(n=>n.onclick=()=>{ interview(n.dataset.int); focusPane('paneTalk'); });
+  }
+  else if(caseTab==='timeline'){
+    if(!S.tl.length){ B.innerHTML='<div class="emptyNote">Your timeline is empty. Ask people for times, not for feelings.</div>'; return; }
+    B.innerHTML='<ul class="tl">'+S.tl.map(x=>`<li class="${/^2[23]:/.test(x.t)?'hot':''}"><b>${x.t}</b>${x.s}</li>`).join('')+'</ul>';
+  }
+  else if(caseTab==='leads'){
+    const arr=[...S.leads];
+    if(!arr.length){ B.innerHTML='<div class="emptyNote">Nothing open yet. Contradictions appear here when somebody\'s story stops matching the paperwork.</div>'; return; }
+    B.innerHTML=arr.sort((a,b)=>(LEADS[b].c?1:0)-(LEADS[a].c?1:0)).map(id=>{
+      const l=LEADS[id];
+      return l.c ? `<div class="contra"><h4>${l.t}</h4><p>${l.d}</p></div>`
+                 : `<div class="card"><div class="cbody" style="padding:10px 11px"><b style="color:var(--ink);font-size:13px">${l.t}</b><p style="margin-top:4px">${l.d}</p></div></div>`;
+    }).join('');
+  }
+  else if(caseTab==='radio'){
+    if(!S.radio.length){ B.innerHTML='<div class="emptyNote">Radio silence. Address Control by voice, or use the radio requests on the scene panel.</div>'; return; }
+    B.innerHTML=`<div style="margin-bottom:8px"><button class="act ${S.scanner?'hot':''}" id="scanToggle">📻 Scanner: ${S.scanner?'ON — you hear county traffic':'off'}</button></div>
+      <div class="radioLog">`+S.radio.slice(-40).map(r=>`<div><b>${r.n}</b> <span style="color:var(--ink-faint)">${r.at}</span><br>${r.t}</div>`).join('')+'</div>';
+    const b=el('scanToggle'); if(b) b.onclick=toggleScanner;
+  }
+}
+function focusPane(id){
+  if(window.innerWidth>760) return;
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id===id));
+  document.querySelectorAll('#mobileTabs button').forEach(b=>b.classList.toggle('on',b.dataset.pane===id));
+}
+
+/* =====================================================================
+   MODALS
+   ===================================================================== */
+function openModal(html){ el('modalBox').innerHTML=html; el('modal').classList.remove('hidden'); }
+function closeModal(){ el('modal').classList.add('hidden'); }
+
+function helpModal(){
+  openModal(`
+   <div class="kicker">Briefing</div><h2>How to work this case</h2>
+   <p><b class="hi">Talk out loud.</b> Hold the round microphone button (or hold <b class="hi">SPACE</b> when you're not typing) and ask your question the way you'd ask it in a room. Let go and they answer — out loud. Typing works identically if you'd rather, or if your browser won't do speech.</p>
+   <h3>The four things you can do</h3>
+   <ul>
+     <li><b class="hi">Move.</b> Click a room on the plan, or say “go to the drying room”.</li>
+     <li><b class="hi">Work the scene.</b> Every location has actions. Amber dots on the plan mark rooms with something you haven't touched.</li>
+     <li><b class="hi">Question people.</b> Click anyone in the room. Ask about their movements, about the victim, about each other — <em>“what do you make of Teo?”</em> gets you a different answer from every person in the building.</li>
+     <li><b class="hi">Work the radio.</b> Say <em>“Control, I need a pathologist on the body”</em>, or <em>“request a grid search below the deck”</em>. Results take real case-time to come back. Turn on the 📻 scanner and the county's own traffic plays in the background while you work — it's worth listening to.</li>
+   </ul>
+   <h3>Breaking a story</h3>
+   <p>Nobody in this lodge tells you everything. <b class="hi">Composure</b> falls when you put evidence in front of the right person — open the Evidence tab while you're with them and hit <em>“Put this to…”</em>, or just say <em>“explain this key register”</em>. Take composure to zero and they stop performing. <b class="hi">Guard</b> rises when you repeat yourself or accuse without paper; let it max out and they stop talking to you for a while.</p>
+   <p><b class="hi">The clock is the enemy.</b> Every question costs three minutes, every lab request costs an hour of waiting. Relief comes up the pass at 06:10 and takes the case off you, ready or not.</p>
+   <p style="color:var(--brass)">Six people. One of them did it, and at least four of them are lying about something else entirely.</p>
+   <div class="btnRow"><button class="btn primary" id="mClose">Back to work</button></div>`);
+  el('mClose').onclick=closeModal;
+}
+
+function introModal(){
+  openModal(`
+   <div class="kicker">Case 24-0117 · Aurora Lodge, Cairn Range</div>
+   <h2>Nobody is coming for six hours</h2>
+   <p>The pass went at nine o'clock under nine metres of snow. At <b class="hi">23:52</b> the night porter found <b class="hi">Elias Kovar</b> — investigative journalist, fifty-four, eleven days into an off-season booking he made specifically so that four particular people would be in the building — at the foot of the north tower stairwell.</p>
+   <p>You came up on the last snowcat before the road closed. Until <b class="hi">06:10</b> you are the entire police service of this mountain: one detective, a radio to Control, and sixteen people who cannot leave.</p>
+   <p>Everything you learn, you learn by <b class="hi">talking</b> — to the guests, to the staff, and to the county on the radio. They talk back.</p>
+   <h3>Before you start</h3>
+   <p style="font-size:13px">Speech works best in <b class="hi">Chrome</b> or <b class="hi">Edge</b>. Your browser will ask for the microphone the first time you hold the button — you can decline and type instead; everyone still answers out loud.</p>
+   <div class="btnRow">
+     <button class="btn primary" id="mGo">Begin — 00:10</button>
+     <button class="btn" id="mHelp">Full briefing</button>
+     <button class="btn" id="mMute">Start with voice off</button>
+   </div>`);
+  el('mGo').onclick=()=>{ Voice.warm(); closeModal(); openScene(); };
+  el('mHelp').onclick=()=>{ helpModal(); };
+  el('mMute').onclick=()=>{ S.voiceOn=false; el('btnVoice').classList.remove('on'); el('btnVoice').textContent='🔇'; closeModal(); openScene(); };
+}
+function openScene(){
+  if(S.started) return; S.started=true;
+  beat(`<b style="color:var(--brass);font-family:var(--mono);font-size:11px;letter-spacing:.14em">NORTH STAIRWELL — 00:10</b><br>${LOCS.stairwell.desc}`);
+  playRadio([
+    {w:'CTL',t:`Control to the Aurora Lodge. Detective, you're on your own up there until zero six ten — the plough can't touch marker fourteen before then. I've got pathology, forensics and technical standing by on this channel. Ask me for what you need and I'll get it moving, but everything takes as long as it takes.`},
+    {w:'YOU',t:`Received, Control. Sixteen people in the building, one of them killed him, and I've got six hours.`},
+    {w:'CTL',t:`Then start with the body, Detective. Everything else is somebody's opinion.`}
+  ]);
+}
+
+const WEAPONS=[
+  {id:'weight', n:'The telescope counterweight'},{id:'stair', n:'The staircase — he fell'},
+  {id:'iron', n:'A fire iron from the lounge'},{id:'decanter', n:'The whisky decanter'},
+  {id:'syringe', n:"Something from the doctor's bag"},{id:'pole', n:'A ski pole'}
+];
+const MOTIVES=[
+  {id:'ch11', n:'Chapter 11 — the fabricated source'},{id:'ch9', n:'Chapter 9 — the malpractice'},
+  {id:'ch7', n:'Chapter 7 — the failing fund'},{id:'wine', n:'To cover the wine theft'},
+  {id:'love', n:'A lovers\' quarrel'},{id:'rob', n:'Robbery that went wrong'}
+];
+let pick={s:null,w:null,m:null};
+function accuseModal(){
+  const grid=(arr,key,label)=>`<h3>${label}</h3><div class="pickGrid">`+arr.map(o=>
+    `<button class="pick ${pick[key]===o.id?'sel':''}" data-k="${key}" data-v="${o.id}">${o.svg||''}<span>${o.n}</span></button>`).join('')+`</div>`;
+  const suspects=Object.keys(PEOPLE).map(k=>({id:k,n:PEOPLE[k].name,svg:portrait(k)}));
+  const contras=[...S.leads].filter(l=>LEADS[l]&&LEADS[l].c).length;
+  openModal(`
+   <div class="kicker">Charge sheet — case 24-0117</div><h2>Name them</h2>
+   <p>You have <b class="hi">${S.evi.size} exhibits</b> and <b class="hi">${contras} proven contradictions</b>. Control will put whatever you say now to the duty prosecutor, and the prosecutor will only run it if the paper holds it up.</p>
+   ${grid(suspects,'s','Who killed Elias Kovar?')}
+   ${grid(WEAPONS,'w','With what?')}
+   ${grid(MOTIVES,'m','Why?')}
+   <div class="btnRow">
+     <button class="btn primary" id="mCharge">Charge them</button>
+     <button class="btn" id="mBack">Not yet</button>
+   </div>`);
+  el('modalBox').querySelectorAll('[data-k]').forEach(n=>n.onclick=()=>{ pick[n.dataset.k]=n.dataset.v; accuseModal(); });
+  el('mBack').onclick=closeModal;
+  el('mCharge').onclick=()=>{
+    if(!pick.s||!pick.w||!pick.m){ alert('Control needs all three: a name, a weapon and a reason.'); return; }
+    closeModal(); endGame('accuse');
+  };
+}
+
+/* =====================================================================
+   ENDINGS
+   ===================================================================== */
+const CORROB=['manuscript','publisher','parkalab','gloves','zolppack','glovefrag','weight','tox','keylog','boots'];
+function endGame(how){
+  if(S.over) return; S.over=true;
+  Voice.stop();
+  const contras=[...S.leads].filter(l=>LEADS[l]&&LEADS[l].c).length;
+  const corr=CORROB.filter(e=>S.evi.has(e)).length;
+  const right = how==='confession' ? true : pick.s==='mira';
+  const strong = how==='confession' || corr>=5;
+  const medium = corr>=3;
+  /* a lucky name is worth almost nothing: the case is what you can prove */
+  let sc=0;
+  if(right) sc += 20 + corr*4;
+  if(how==='confession'){ pick.s='mira'; pick.w='weight'; pick.m='ch11'; sc+=15; }
+  if(pick.w==='weight' && S.evi.has('weight')) sc+=8;
+  if(pick.m==='ch11'  && S.evi.has('manuscript')) sc+=8;
+  sc += Math.round(S.evi.size*1.5) + contras*5;
+  if(right && medium) sc += Math.round(Math.max(0,END_MIN-S.min)/360*15);
+
+  let verdict, title, body;
+  if(right && strong){
+    verdict='CONVICTION'; title='She hears it from you first';
+    body=`<p>They take Mira Kovar off the mountain at ten past six in a snowcat with the manager driving, because there is nothing else to take her in. She does not say a word on the way down, and she does not need to: you have the crushed tablets, the coat with her hair in the collar and her fixer on the cuff, the crescent of powdered nitrile from the counterweight's thread that fits the glove in her bin, the call to London at two minutes to ten, and Chapter Eleven itself.</p>
+    <p>Eleven years ago a bakery owner named Petr Halas went to prison on a paragraph she invented at four in the morning, and died there of an abscess in his jaw. Elias Kovar found out, and decided to publish, and then — because he loved her — decided to tell her first, alone, on a deck above the treeline. That kindness is what killed him.</p>
+    <p>The book comes out in the autumn, finished by somebody else, with Chapter Eleven intact.</p>`;
+  } else if(right && medium){
+    verdict='COMMITTED FOR TRIAL'; title='Enough — barely';
+    body=`<p>The prosecutor takes it, holds it up to the light, and says the word "circumstantial" four times. Mira Kovar is charged and the case goes forward on a foundation you can hear creaking. Her counsel will spend a year on the nine minutes of missing door logs.</p>
+    <p>You had it. You just didn't have all of it — the lab work you never ordered would have closed the gaps.</p>`;
+  } else if(right){
+    verdict='RELEASED'; title='The right name, the wrong file';
+    body=`<p>You give Control the name and Control gives it to a prosecutor who has been awake since four. He reads what you actually have — a woman with no alibi and a sad face — and releases her at noon. Two things are true at once: you were right, and it will never be proved.</p>
+    <p>Chapter Eleven is never published. The estate settles quietly. A bakery owner named Petr Halas stays exactly as dead as he was.</p>`;
+  } else if(how==='time'){
+    verdict='CASE HANDED OVER'; title='06:10 — the pass opens';
+    body=`<p>Headlights come up the last switchback and the case stops being yours. A superintendent who has never met these people takes your notes, thanks you, and spends four months proving nothing at all. Everyone in that dining room goes home.</p>`;
+  } else {
+    const nm=PEOPLE[pick.s]?PEOPLE[pick.s].name:'somebody';
+    verdict='WRONGFUL ARREST'; title=`It wasn't ${nm.split(' ')[0]}`;
+    body=`<p>You charge ${nm}, and Control writes it down, and for about nine hours it looks like a result.</p>
+    <p>Then the technical unit finishes with the laptop, and a chapter nobody had read turns out to be about the woman who came up here on her ex-husband's invitation with a field developing kit and a prescription for zolpidem — and by then Mira Kovar has been driven down the pass, thanked for her patience, and put on a plane.</p>`;
+  }
+  const solved=`<h3>What actually happened</h3>
+   <ul>
+    <li><b class="hi">22:10</b> — Kovar carries the decanter and two glasses to the deck landing, as he does every night. Mira crushes two of her own zolpidem into the whisky he leaves on the landing table.</li>
+    <li><b class="hi">22:58</b> — the announced generator test kills the door logs and the corridor cameras for nine minutes. She crosses to the drying room and takes Teo Brandt's red guide parka off hook four.</li>
+    <li><b class="hi">23:03</b> — Ingrid Palme, smoking on the deck below, watches a small figure in a staff parka climb the outer stair.</li>
+    <li><b class="hi">23:05</b> — on the deck he tells her he has Petr Halas's letter and is going to publish; he wanted her to hear it from him. She unscrews the brass counterweight from the telescope arm, tearing her powdered darkroom glove on the thread, and hits him once from behind.</li>
+    <li><b class="hi">23:07</b> — the weight goes over the north rail into the snow; the body goes down the stairwell to make a fall; the glass goes with her.</li>
+    <li><b class="hi">23:29</b> — her own door opens for the first time that night. The parka goes back on the correct hook, still wet, which is the detail she would have caught in anybody else's copy.</li>
+   </ul>
+   <p style="color:var(--ink-faint);font-size:13px">The other three lies you were sold: Sabine Roux was in the cellar with Teo Brandt and the missing wine. Anton Vellich went to Room 12 at 21:30 to buy chapter nine and was recorded doing it. Ingrid Palme was outside the whole time and said nothing, because she thought somebody else had solved her problem for her.</p>`;
+  openModal(`
+   <div class="kicker">${verdict}</div><h2>${title}</h2>
+   <div style="display:flex;gap:18px;align-items:baseline;margin:10px 0 14px">
+     <span class="scoreBig">${sc}</span>
+     <span class="rank">${sc>=140?'Detective of the first rank':sc>=105?'A solid night\'s work':sc>=70?'Adequate':'The file stays open'}</span>
+   </div>
+   ${body}
+   <p style="font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);letter-spacing:.05em">
+     ${S.evi.size} exhibits · ${contras} contradictions proven · ${corr}/10 key corroborating items · closed at ${hhmm(S.min)}
+   </p>
+   ${solved}
+   <div class="btnRow"><button class="btn primary" id="mAgain">Run it again from 00:10</button></div>`);
+  el('mAgain').onclick=()=>location.reload();
+}
+function timeUp(){ if(!S.over){ S.min=Math.min(S.min,END_MIN); sys('06:10 — headlights on the last switchback.'); endGame('time'); } }
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+for(const k in PEOPLE) PEOPLE[k].id=k;
+
+el('send').onclick=()=>submit(el('say').value);
+el('say').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); submit(el('say').value); }});
+el('say').addEventListener('input',()=>{ const s=el('say'); s.style.height='auto'; s.style.height=Math.min(110,s.scrollHeight)+'px'; });
+
+const micBtn=el('mic');
+const down=e=>{ e.preventDefault(); Mic.start(); };
+const up=e=>{ e.preventDefault(); Mic.stop(); };
+micBtn.addEventListener('pointerdown',down);
+micBtn.addEventListener('pointerup',up);
+micBtn.addEventListener('pointerleave',()=>{ if(Mic.live) Mic.stop(); });
+micBtn.addEventListener('contextmenu',e=>e.preventDefault());
+let spaceHeld=false;
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!spaceHeld&&document.activeElement!==el('say')&&el('modal').classList.contains('hidden')){
+    spaceHeld=true; e.preventDefault(); Mic.start();
+  }
+  if(e.key==='Escape'){ Voice.stop(); }
+});
+document.addEventListener('keyup',e=>{ if(e.code==='Space'&&spaceHeld){ spaceHeld=false; Mic.stop(); }});
+
+el('btnVoice').onclick=()=>{
+  S.voiceOn=!S.voiceOn;
+  el('btnVoice').classList.toggle('on',S.voiceOn);
+  el('btnVoice').textContent=S.voiceOn?'🔊':'🔇';
+  if(!S.voiceOn) Voice.stop(); else Voice.warm();
+};
+el('btnScanner').onclick=toggleScanner;
+el('btnHelp').onclick=helpModal;
+el('btnAccuse').onclick=accuseModal;
+el('caseTabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  caseTab=b.dataset.tab;
+  el('caseTabs').querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  renderCase();
+});
+document.querySelectorAll('#mobileTabs button').forEach(b=>b.onclick=()=>focusPane(b.dataset.pane));
+el('modal').addEventListener('click',e=>{ if(e.target===el('modal')&&S.started&&!S.over) closeModal(); });
+
+Mic.note(Mic.supported? 'hold the mic — or hold SPACE — and speak' : 'voice input needs Chrome or Edge · typing works everywhere');
+if(window.innerWidth<=760){ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id==='paneScene')); }
+window.addEventListener('resize',()=>{
+  if(window.innerWidth>760) document.querySelectorAll('.pane').forEach(p=>p.classList.add('show'));
+  else if(!document.querySelector('.pane.show')) focusPane('paneScene');
+});
+paintBar(); renderScene(); renderTalk(); renderCase();
+introModal();
+</script>
+</body></html>
