@@ -28,6 +28,36 @@ of snow. Relief arrives at 06:10. Nobody can leave.
 
 Every question costs three minutes of a six-hour night. The clock is the antagonist.
 
+## Playing it at a table (2–4 phones)
+
+Everyone opens **the same link** on their own phone and takes a different seat. No accounts, no
+logins, no pairing — the file is split between you and the humans do the syncing by talking.
+
+| Seat | Holds | |
+|---|---|---|
+| 🎙 **Detective** | The mic, the interviews, the radio, the arrest | This is the phone you put on the speaker |
+| 🗂 **Records Officer** | Door logs, key register, generator record, sat-phone log, the publisher's statement, the background checks, Chapter 11 | Anything with a time printed on it |
+| 🧪 **Forensics Liaison** | The pathologist, the tox screen, the weapon, the glove fragment, the DNA, the parka lab | Anything that comes back from a bench |
+| 🔦 **Scene Officer** | The body, the tumbler, the deck, the boot casts, the cigarette, the parka, Room 7 | Anything physically found in a room |
+
+**Anything an officer holds never appears on the Detective's screen.** Control names the document
+over the radio — *"Your Forensics liaison has that one in front of them: lab, parka cuff and collar.
+Get all of it read to you"* — and that player opens the sealed document on their phone and **reads it
+out loud**. Lab results don't come over the open channel at all; they go to the officer, which is why
+they exist.
+
+The Detective can still put a document to a suspect they've never read — it sits in their evidence
+tab with a coloured tag showing who's holding it. They just have to have listened.
+
+Each officer also gets **three demands**: questions the Detective is obliged to ask, in the officer's
+words, out loud. And a private notebook, and the board — the floor plan and the six dossiers — so
+they can follow the case.
+
+Take any number of seats. **Whatever nobody takes stays with the Detective**, so two- and
+three-player tables work without changing anything.
+
+Want to rotate who asks the questions? Pass that phone.
+
 ## What's in the case
 
 - **Six people** — a lodge manager, a surgeon, a venture investor, a ski guide, a chef and the

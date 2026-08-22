@@ -197,7 +197,7 @@ main#stage{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1
 .card .ctitle b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .ctitle span{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint)}
 .card .cbody{padding:0 11px 11px;font-size:13px;color:var(--ink-dim)}
-.card .cbody p{margin-bottom:7px}
+.card .cbody p{margin-bottom:7px;white-space:pre-line}
 .card .cbody .tagline{font-family:var(--mono);font-size:10.5px;color:var(--brass-dim);letter-spacing:.06em}
 .card.newish{border-color:var(--brass-dim);animation:flashIn .9s ease}
 @keyframes flashIn{0%{background:#241b09}100%{background:var(--panel)}}
@@ -270,6 +270,82 @@ main#stage{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1
   .subjInfo h2{font-size:17px}
   #modalBox{padding:18px 16px}
   #modalBox h2{font-size:20px}
+}
+
+/* ============================ TABLE MODE ============================ */
+#terminal{position:fixed;inset:0;z-index:70;overflow-y:auto;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;padding:0 0 40px}
+#terminal .tWrap{width:min(680px,100%);padding:0 14px}
+#terminal .tHead{
+  position:sticky;top:0;z-index:5;width:100%;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:linear-gradient(180deg,#151b24,#0e1319f2);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(6px);margin-bottom:14px;
+}
+#terminal .tHead .seal{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
+  border:1px solid var(--seat);color:var(--seat);font-size:17px;flex:0 0 auto;background:#0d1219}
+#terminal .tHead b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.15}
+#terminal .tHead span{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+.tOrders{border:1px solid var(--seat);border-radius:10px;background:#0e141b;padding:12px 14px;margin-bottom:16px}
+.tOrders h3{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--seat);margin-bottom:7px}
+.tOrders p{font-size:14px;color:var(--ink-dim);line-height:1.6;margin-bottom:7px}
+.tOrders p:last-child{margin-bottom:0}
+.tOrders b{color:var(--ink)}
+.tTabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.tTabs::-webkit-scrollbar{display:none}
+.tTabs button{flex:0 0 auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  padding:6px 11px;border-radius:6px;color:var(--ink-faint);border:1px solid transparent;white-space:nowrap}
+.tTabs button.on{color:var(--seat);border-color:var(--seat);background:#12181f}
+.doc{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:11px;overflow:hidden}
+.doc .dhead{display:flex;align-items:center;gap:10px;padding:12px 13px;width:100%;text-align:left}
+.doc .dico{width:34px;height:34px;flex:0 0 auto;border-radius:7px;background:#0b1016;border:1px solid var(--line2);display:grid;place-items:center;color:var(--seat)}
+.doc .dico svg{width:21px;height:21px}
+.doc .dt{flex:1;min-width:0}
+.doc .dt b{display:block;font-size:14.5px;font-weight:600}
+.doc .dt span{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint)}
+.doc .dstate{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid var(--line2);border-radius:999px;padding:3px 8px;color:var(--ink-faint);white-space:nowrap}
+.doc.open{border-color:var(--seat)}
+.doc.open .dstate{color:var(--seat);border-color:var(--seat)}
+.doc .dbody{padding:0 14px 14px}
+.doc .readcue{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--seat);border-top:1px solid var(--line);padding-top:10px;margin-bottom:9px}
+.doc .dtext{font-family:var(--serif);font-size:16.5px;line-height:1.66;color:var(--ink);max-width:60ch;white-space:pre-line}
+.doc .dtext.mono{font-family:var(--mono);font-size:13px;line-height:1.8;letter-spacing:.01em;white-space:pre-wrap}
+.doc .dtag{margin-top:11px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--brass);
+  border-left:2px solid var(--brass-dim);padding-left:9px}
+.sealBtn{width:100%;margin-top:2px;padding:11px;border-radius:8px;border:1px dashed var(--line2);
+  color:var(--ink-dim);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:#0c1117}
+.sealBtn:hover{border-color:var(--seat);color:var(--seat)}
+.demand{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:13px;margin-bottom:11px}
+.demand textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border-radius:8px;background:#0a0f15;
+  border:1px solid var(--line2);color:var(--ink);outline:none;font-size:15px;font-family:var(--serif)}
+.demand textarea:focus{border-color:var(--seat)}
+.spent{border-left:2px solid var(--seat);padding:7px 0 7px 11px;margin-bottom:9px;font-family:var(--serif);font-size:15.5px;color:var(--ink-dim)}
+.spent i{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-style:normal;margin-bottom:2px}
+#tNotes{width:100%;min-height:300px;resize:vertical;padding:13px;border-radius:10px;background:#0a0f15;
+  border:1px solid var(--line2);color:var(--ink);outline:none;font-size:15.5px;font-family:var(--serif);line-height:1.6}
+#tNotes:focus{border-color:var(--seat)}
+.boardWho{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);padding:10px 12px;margin-bottom:9px}
+.boardWho svg{width:44px;height:44px;border-radius:8px;flex:0 0 auto}
+.boardWho b{display:block;font-family:var(--serif);font-size:16px;font-weight:600}
+.boardWho .rl{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint)}
+.boardWho p{font-size:13px;color:var(--ink-dim);margin-top:3px}
+/* seat picker */
+.seatGrid{display:grid;gap:10px;margin:14px 0 4px}
+.seatBtn{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line2);
+  border-radius:10px;background:#101720;padding:13px 14px}
+.seatBtn:hover{border-color:var(--brass-dim);background:#141c26}
+.seatBtn .em{font-size:22px;line-height:1;flex:0 0 auto;width:26px;text-align:center}
+.seatBtn b{display:block;font-size:15px;margin-bottom:2px}
+.seatBtn small{display:block;font-size:12.5px;color:var(--ink-dim);line-height:1.5}
+.seatBtn.sel{border-color:var(--brass);background:#1c1608}
+.holdChip{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.rosterBar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+@media(max-width:760px){
+  #terminal .tWrap{padding:0 11px}
+  .doc .dtext{font-size:17px}
 }
 </style>
 </head>
@@ -351,6 +427,7 @@ main#stage{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1
   </nav>
 </div>
 
+<div id="terminal" class="hidden"></div>
 <div id="modal" class="hidden"><div id="modalBox"></div></div>
 
 <script>
@@ -476,14 +553,28 @@ const EVI = {
   decanter:{ n:`Lounge decanter`, ico:'decant', src:`Great lounge sideboard`,
     d:`Crystal decanter, three fingers down. Prints on the neck: the chef, the victim, and Dr. Anton Vellich. Contents test clean — whatever went into Kovar's glass went into the glass, not the bottle. Anyone could have poured. Only one person carried it upstairs, and the chef says that was the victim himself, at ten past ten.`,
     tag:`Vellich's prints on the decanter — but the whisky is clean`, kw:['decanter','bottle','sideboard','whisky bottle','prints'] },
-  keylog:{ n:`Door-access log`, ico:'key', src:`Office terminal`,
-    d:`21:26 ROOM 12 — guest card 12 (Kovar's own). 21:41 ROOM 12 — guest card 12. 22:20 CELLAR — MASTER 3. 22:31 ROOM 12 — MASTER 3. 22:58 SYSTEM: TRANSFER TO BACKUP — DOOR LOGGING SUSPENDED. 23:07 SYSTEM: MAINS RESTORED. 23:29 ROOM 7 — guest card 7. 23:51 ROOM 3 — guest card 3.`,
+  keylog:{ n:`Door-access log`, ico:'key', src:`Office terminal`, mono:1,
+    d:`21:26   ROOM 12   guest card 12 (his own)
+21:41   ROOM 12   guest card 12
+22:20   CELLAR    MASTER 3
+22:31   ROOM 12   MASTER 3
+22:58   SYSTEM    BACKUP — LOGGING SUSPENDED
+23:07   SYSTEM    MAINS RESTORED
+23:29   ROOM 7    guest card 7
+23:51   ROOM 3    guest card 3
+
+ROOMS — 3: Palme · 7: M. Kovar · 9: Vellich · 12: E. Kovar
+Nothing at all is recorded between 22:58 and 23:07.`,
     tag:`MASTER 3 entered Kovar's room at 22:31; no logging 22:58–23:07`, kw:['door log','access log','key log','keycard','card log','doors','master key','master 3'] },
   keyregister:{ n:`Key register book`, ico:'book', src:`Manager's office`,
     d:`A ruled book kept in the manager's own hand. "MASTER 3 — out 22:20 — T.B. — in 23:14 — S.R." Signed out by Teodor Brandt, signed back in by Sabine Roux, both entries in Sabine Roux's handwriting. The master that opened Kovar's door at 22:31 was not in this office. The manager says it was.`,
     tag:`Contradicts Sabine: master 3 was signed out to Teo Brandt`, kw:['register','key book','key register','signed out','logbook'] },
-  powerlog:{ n:`Generator transfer record`, ico:'bolt', src:`Plant room printer`,
-    d:`Mains lost 22:58:14, backup online 22:58:31, mains restored 23:07:02. A scheduled load test — the manager announced it at dinner in front of every person in this building. For nine minutes the door system, the corridor cameras and the deck lights were all dead, and everyone in the lodge knew in advance exactly when.`,
+  powerlog:{ n:`Generator transfer record`, ico:'bolt', src:`Plant room printer`, mono:1,
+    d:`22:58:14   MAINS LOST
+22:58:31   BACKUP ONLINE
+23:07:02   MAINS RESTORED
+
+A scheduled load test — the manager announced it at dinner in front of every person in this building. For nine minutes the door system, the corridor cameras and the deck lights were all dead, and everyone in the lodge knew in advance exactly when.`,
     tag:`Nine dark minutes, publicly announced at dinner`, kw:['power','generator','blackout','outage','electricity','lights','load test','transfer'] },
   deckscene:{ n:`Observation deck — scene`, ico:'deck', src:`Tower top`,
     d:`The telescope's counterweight arm is empty: a brass weight the size of a fist, threaded onto a bar, is gone, and the thread is bright where it was spun off in a hurry. Scuffs from two pairs of boots by the rail, one set dug in deep at the toes. Snow at the rail is packed down and swept outward, the way it goes when something heavy is thrown over.`,
@@ -515,8 +606,14 @@ const EVI = {
   manuscript:{ n:`Chapter 11 — "The Fabrication"`, ico:'page', src:`Radio, technical unit`,
     d:`The book was never about the surgeon or the investor. Those were chapters. Chapter 11 is about the story that made Elias Kovar and Mira Kovar famous eleven years ago — and about the source at the heart of it, a man named Adrian Foss, who Kovar had established this spring never existed. Mira invented him. On that invented testimony a bakery owner named Petr Halas went to prison for four years and died there of an untreated abscess. The chapter ends: "I loved her. I will publish it anyway. She will hear it from me first."`,
     tag:`MOTIVE — the book destroys Mira Kovar, not the guests`, kw:['manuscript','book','chapter','chapter 11','expose','story','fabrication','foss','halas'] },
-  satlog:{ n:`Satellite phone log`, ico:'phone', src:`Office cradle`,
-    d:`The lodge's only line out. 20:12 outbound, avalanche report to the pass authority. 21:58 outbound, four minutes twelve, to a London number: Rosewell & Hyde, Publishers. 23:58 outbound, emergency services. Nobody has admitted to making the 21:58 call. The handset was wiped and re-cradled with the cable coiled, which is not how a person leaves a phone they used innocently.`,
+  satlog:{ n:`Satellite phone log`, ico:'phone', src:`Office cradle`, mono:1,
+    d:`The lodge's only line out. Three calls all evening.
+
+20:12   OUT   0m48s   Pass authority — avalanche report
+21:58   OUT   4m12s   London — ROSEWELL & HYDE, PUBLISHERS
+23:58   OUT   2m03s   Emergency services
+
+Nobody has admitted to making the 21:58 call. The handset was wiped and re-cradled with the cable coiled, which is not how a person leaves a telephone they used innocently.`,
     tag:`An unclaimed 4-minute call to Kovar's publisher at 21:58`, kw:['sat phone','satellite','phone log','call','call log','publisher call'] },
   publisher:{ n:`Publisher's night desk — statement`, ico:'radio', src:`Radio, taken by Control`,
     d:`Night desk at Rosewell & Hyde confirms the call. A woman, calm, said she was Kovar's assistant and asked one question: had Chapter Eleven arrived yet. Not the book — Chapter Eleven, by number. They told her nothing had come in and the courier could not get up the pass until Tuesday. She thanked them and hung up. Only four people alive knew that chapter was numbered eleven, and three of them are in this building.`,
@@ -524,6 +621,17 @@ const EVI = {
   zolppack:{ n:`Zolpidem bottle, Room 7`, ico:'pill', src:`Room 7`,
     d:`Thirty tablets dispensed nine days ago to M. KOVAR. Nineteen remain, and the loose powder in the cap says several were crushed rather than swallowed. She takes one a night; nine days should leave twenty-one.`,
     tag:`Two tablets missing beyond her own use — and crushed`, kw:['pills','bottle','prescription','zolpidem','sleeping pills','tablets'] },
+  priors:{ n:`Background checks — all six`, ico:'doc', src:`Radio, Control`,
+    mono:1,
+    d:`BRANDT, Teodor — one conviction: assault, aged 19, four years. Released eleven years ago, clean since.
+ROUX, Sabine — no record. The lodge has filed three insurance claims for stock breakage in five months.
+VELLICH, Anton — two malpractice actions settled under non-disclosure. One of them 2011.
+PALME, Ingrid — no record. Her fund is under a soft regulatory look; nothing public yet.
+DEMIR, Yusuf — no record.
+KOVAR, Mira — no record. Shares a 2015 press prize with the deceased for the Halas investigation.
+
+FLAG: the Halas conviction was quashed posthumously in March this year. Somebody reopened it.`,
+    tag:`Halas's conviction was quashed in March — somebody reopened it`, kw:['background','priors','criminal record','checks','convictions'] },
   gloves:{ n:`Darkroom kit, Room 7`, ico:'cam', src:`Room 7`,
     d:`A field developing kit: tanks, a changing bag, bottles of fixer and stop bath, and a torn box of powdered blue nitrile gloves. One glove in the bin has a crescent missing from the palm, at the base of the thumb, the exact shape of the fragment in the counterweight's thread.`,
     tag:`The torn glove matches the fragment in the weapon`, kw:['darkroom','kit','camera bag','developing','glove box'] }
@@ -910,7 +1018,7 @@ const REQS = [
        {w:'CTL',t:`I can give you the lodge's own guides and two shovels — nothing's coming up that pass tonight. Mark me a box off the rail and they'll probe it in lines. Give it three quarters of an hour in this weather.`}],
   res:[{w:'SAR',t:`Control, mountain team. We've got something at sixty centimetres, three metres out from the rail, near enough dead under the drop line. Brass. Heavy. Looks like a counterweight off a telescope, and there's matter on the head of it.`},
        {w:'CTL',t:`Bag it, don't clean it, and get it to Ostrow. Detective — you've got a weapon.`}],
-  evi:['weight'], tl:{t:'—',s:`Brass telescope counterweight recovered from snow below the north rail.`}},
+  evi:['weight'], keepRes:1, tl:{t:'—',s:`Brass telescope counterweight recovered from snow below the north rail.`}},
 
  {id:'r_weightlab', label:`Send the weapon to forensics`, min:35,
   kw:['examine the weight','lab the weapon','forensics on the weight','test the counterweight','fingerprints on the weapon'],
@@ -976,7 +1084,7 @@ const REQS = [
   res:[{w:'CTL',t:`Brandt, Teodor: one conviction, assault, aged nineteen, four years, released eleven years ago, clean since. Roux, Sabine: nothing, but the lodge has filed three insurance claims for stock breakage in five months.`},
        {w:'CTL',t:`Vellich, Anton: two malpractice actions settled with non-disclosure, one of them 2011. Palme, Ingrid: her fund is under a soft regulatory look — nothing public yet.`},
        {w:'CTL',t:`Kovar, Mira: no record. Shares a 2015 press prize with the deceased for the Halas investigation. And Detective — the Halas conviction was quashed posthumously in March this year. Somebody reopened it.`}],
-  tl:{t:'Mar',s:`Petr Halas's conviction quashed posthumously — the case was reopened in March.`}, lead:null},
+  evi:['priors'], tl:{t:'Mar',s:`Petr Halas's conviction quashed posthumously — the case was reopened in March.`}},
 
  {id:'r_status', label:`Ask Control where you stand`, min:5, kw:['where do i stand','where i stand','status','sum up','recap','what have we got','summarise','summarize','where am i up to'],
   need:[], dynamic:'status'}
@@ -1213,8 +1321,10 @@ function paintBar(){
 function addEvi(id, quiet){
   if(!EVI[id] || S.evi.has(id)) return false;
   S.evi.add(id); S.newEvi.add(id);
+  const h=held(id);
   if(!quiet){
-    line('evi','Evidence logged — '+EVI[id].n, EVI[id].d+`<div class="tagline" style="margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--brass)">▸ ${EVI[id].tag}</div>`, {speak:false});
+    if(h) line('radio','Control (Sgt. Mensah)', ORDERS[h](EVI[id].n), {voice:'CTL', radio:true});
+    else  line('evi','Evidence logged — '+EVI[id].n, EVI[id].d+`<div class="tagline" style="margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--brass)">▸ ${EVI[id].tag}</div>`, {speak:false});
   }
   renderCase(); paintBar();
   return true;
@@ -1293,8 +1403,16 @@ function request(r){
   renderScene();
 }
 function deliver(r){
-  playRadio(r.res);
-  if(r.evi) r.evi.forEach(e=>addEvi(e));
+  const evis=r.evi||[];
+  const hs=evis.map(held).filter(Boolean);
+  const handoff = T.seat==='detective' && evis.length && hs.length===evis.length && !r.keepRes;
+  if(handoff){
+    playRadio([{w:'CTL', t:HANDOFF[hs[0]](evis.map(e=>EVI[e].n).join(', and '))}]);
+    evis.forEach(e=>addEvi(e,true));
+  }else{
+    playRadio(r.res);
+    evis.forEach(e=>addEvi(e));
+  }
   if(r.lead) addLead(r.lead);
   if(r.tl) addTl(r.tl);
   if(r.unlock){ LOCS[r.unlock].locked=false; sys(`${LOCS[r.unlock].name} is now open to you.`); }
@@ -1595,20 +1713,20 @@ const MAPBOX={
   stairwell:[198,118,62,58,'Stairwell'], deck:[198,44,62,62,'Deck ▲'],
   room12:[268,44,52,30,'Rm 12'], room7:[268,78,52,30,'Rm 7'], plant:[268,146,52,30,'Plant']
 };
-function mapSVG(){
+function mapSVG(plain){
   let r='';
   for(const k in MAPBOX){
     const [x,y,w,h,lbl]=MAPBOX[k];
     const L=LOCS[k];
-    const undone=(L.acts||[]).some(a=>!a.go && !S.acts.has(a.id));
-    const here=S.loc===k;
+    const undone=!plain && (L.acts||[]).some(a=>!a.go && !S.acts.has(a.id));
+    const here=!plain && S.loc===k;
     const ppl=Object.keys(PEOPLE).filter(p=>PEOPLE[p].at===k).length;
-    r+=`<g class="roomHit ${here?'here':''}" data-go="${k}">
+    r+=`<g class="${plain?'':'roomHit'} ${here?'here':''}" ${plain?'':`data-go="${k}"`}>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${L.locked?'#12161c':'#151d26'}" stroke="${L.locked?'#2a3038':'#2c3947'}" stroke-width="1"${L.locked?' stroke-dasharray="3 3"':''}/>
       <text class="roomLbl" x="${x+5}" y="${y+12}">${lbl}</text>
       ${undone&&!L.locked?`<circle cx="${x+w-7}" cy="${y+7}" r="2.6" fill="#d7a54a"/>`:''}
       ${ppl?`<text x="${x+5}" y="${y+h-6}" class="roomLbl" style="fill:#5fa8c7">${'●'.repeat(ppl)}</text>`:''}
-      ${L.locked?`<text x="${x+w-14}" y="${y+h-6}" class="roomLbl">🔒</text>`:''}
+      ${L.locked&&!plain?`<text x="${x+w-14}" y="${y+h-6}" class="roomLbl">🔒</text>`:''}
     </g>`;
   }
   return `<svg viewBox="0 0 332 196">
@@ -1705,13 +1823,16 @@ function renderCase(){
   if(caseTab==='evidence'){
     if(!S.evi.size){ B.innerHTML='<div class="emptyNote">No exhibits logged. Work the scene — start with the body.</div>'; return; }
     B.innerHTML=[...S.evi].reverse().map(id=>{
-      const e=EVI[id], isNew=S.newEvi.has(id);
+      const e=EVI[id], isNew=S.newEvi.has(id), h=held(id);
+      const put=S.subj?`<button class="act" style="margin-top:8px" data-pres="${id}">Put this to ${PEOPLE[S.subj].name.split(' ')[0]}</button>`:'';
       return `<div class="card ${isNew?'newish':''}"><button class="chead" data-x="${id}">
-        <span class="cico" style="color:var(--brass)">${ico(e.ico)}</span>
+        <span class="cico" style="color:${h?SEATS[h].col:'var(--brass)'}">${ico(e.ico)}</span>
         <span class="ctitle"><b>${e.n}</b><span>${e.src}</span></span>
-        <span style="color:var(--ink-faint)">▾</span></button>
-        <div class="cbody hidden" id="cb_${id}"><p>${e.d}</p><div class="tagline">▸ ${e.tag}</div>
-        ${S.subj?`<button class="act" style="margin-top:8px" data-pres="${id}">Put this to ${PEOPLE[S.subj].name.split(' ')[0]}</button>`:''}</div></div>`;
+        ${h?`<span class="holdChip" style="color:${SEATS[h].col}">${SEATS[h].em} ${h}</span>`:'<span style="color:var(--ink-faint)">▾</span>'}</button>
+        <div class="cbody hidden" id="cb_${id}">${
+          h ? `<p><b style="color:${SEATS[h].col}">${SEATS[h].n}</b> is holding this one — it is not on your screen. Ask them to read it out.</p>`
+            : `<p>${e.d}</p><div class="tagline">▸ ${e.tag}</div>`
+        }${put}</div></div>`;
     }).join('');
     B.querySelectorAll('[data-x]').forEach(n=>n.onclick=()=>{
       S.newEvi.delete(n.dataset.x); el('cb_'+n.dataset.x).classList.toggle('hidden'); });
@@ -1752,6 +1873,7 @@ function focusPane(id){
   if(window.innerWidth>760) return;
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id===id));
   document.querySelectorAll('#mobileTabs button').forEach(b=>b.classList.toggle('on',b.dataset.pane===id));
+  if(id==='paneTalk'){ const L=el('log'); requestAnimationFrame(()=>{ L.scrollTop=L.scrollHeight; }); }
 }
 
 /* =====================================================================
@@ -1774,6 +1896,9 @@ function helpModal(){
    <h3>Breaking a story</h3>
    <p>Nobody in this lodge tells you everything. <b class="hi">Composure</b> falls when you put evidence in front of the right person — open the Evidence tab while you're with them and hit <em>“Put this to…”</em>, or just say <em>“explain this key register”</em>. Take composure to zero and they stop performing. <b class="hi">Guard</b> rises when you repeat yourself or accuse without paper; let it max out and they stop talking to you for a while.</p>
    <p><b class="hi">The clock is the enemy.</b> Every question costs three minutes, every lab request costs an hour of waiting. Relief comes up the pass at 06:10 and takes the case off you, ready or not.</p>
+   ${Object.keys(T.roster).some(k=>T.roster[k])?`<h3>You are working with a table</h3>
+   <p>The file is split. Anything your officers are holding <b class="hi">will not appear on your screen</b> — Control will name the document and tell you who has it, and you have to ask them out loud and listen. Their exhibits still show up in your evidence tab with a coloured tag, and you can still put them to a suspect; you just never get to read them yourself.</p>
+   <p>Each of them also has <b class="hi">three demands</b> — questions you are obliged to ask in their words. Let them spend those; they're usually better than yours.</p>`:''}
    <p style="color:var(--brass)">Six people. One of them did it, and at least four of them are lying about something else entirely.</p>
    <div class="btnRow"><button class="btn primary" id="mClose">Back to work</button></div>`);
   el('mClose').onclick=closeModal;
@@ -1885,16 +2010,7 @@ function endGame(how){
     body=`<p>You charge ${nm}, and Control writes it down, and for about nine hours it looks like a result.</p>
     <p>Then the technical unit finishes with the laptop, and a chapter nobody had read turns out to be about the woman who came up here on her ex-husband's invitation with a field developing kit and a prescription for zolpidem — and by then Mira Kovar has been driven down the pass, thanked for her patience, and put on a plane.</p>`;
   }
-  const solved=`<h3>What actually happened</h3>
-   <ul>
-    <li><b class="hi">22:10</b> — Kovar carries the decanter and two glasses to the deck landing, as he does every night. Mira crushes two of her own zolpidem into the whisky he leaves on the landing table.</li>
-    <li><b class="hi">22:58</b> — the announced generator test kills the door logs and the corridor cameras for nine minutes. She crosses to the drying room and takes Teo Brandt's red guide parka off hook four.</li>
-    <li><b class="hi">23:03</b> — Ingrid Palme, smoking on the deck below, watches a small figure in a staff parka climb the outer stair.</li>
-    <li><b class="hi">23:05</b> — on the deck he tells her he has Petr Halas's letter and is going to publish; he wanted her to hear it from him. She unscrews the brass counterweight from the telescope arm, tearing her powdered darkroom glove on the thread, and hits him once from behind.</li>
-    <li><b class="hi">23:07</b> — the weight goes over the north rail into the snow; the body goes down the stairwell to make a fall; the glass goes with her.</li>
-    <li><b class="hi">23:29</b> — her own door opens for the first time that night. The parka goes back on the correct hook, still wet, which is the detail she would have caught in anybody else's copy.</li>
-   </ul>
-   <p style="color:var(--ink-faint);font-size:13px">The other three lies you were sold: Sabine Roux was in the cellar with Teo Brandt and the missing wine. Anton Vellich went to Room 12 at 21:30 to buy chapter nine and was recorded doing it. Ingrid Palme was outside the whole time and said nothing, because she thought somebody else had solved her problem for her.</p>`;
+  const solved='<h3>What actually happened</h3>'+SOLVED_HTML;
   openModal(`
    <div class="kicker">${verdict}</div><h2>${title}</h2>
    <div style="display:flex;gap:18px;align-items:baseline;margin:10px 0 14px">
@@ -1910,6 +2026,203 @@ function endGame(how){
   el('mAgain').onclick=()=>location.reload();
 }
 function timeUp(){ if(!S.over){ S.min=Math.min(S.min,END_MIN); sys('06:10 — headlights on the last switchback.'); endGame('time'); } }
+
+const SOLVED_HTML=`
+   <ul>
+    <li><b class="hi">22:10</b> — Kovar carries the decanter and two glasses to the deck landing, as he does every night. Mira crushes two of her own zolpidem into the whisky he leaves on the landing table.</li>
+    <li><b class="hi">22:58</b> — the announced generator test kills the door logs and the corridor cameras for nine minutes. She crosses to the drying room and takes Teo Brandt's red guide parka off hook four.</li>
+    <li><b class="hi">23:03</b> — Ingrid Palme, smoking on the deck below, watches a small figure in a staff parka climb the outer stair.</li>
+    <li><b class="hi">23:05</b> — on the deck he tells her he has Petr Halas's letter and is going to publish; he wanted her to hear it from him. She unscrews the brass counterweight from the telescope arm, tearing her powdered darkroom glove on the thread, and hits him once from behind.</li>
+    <li><b class="hi">23:07</b> — the weight goes over the north rail into the snow; the body goes down the stairwell to make a fall; the glass goes with her.</li>
+    <li><b class="hi">23:29</b> — her own door opens for the first time that night. The parka goes back on the correct hook, still wet, which is the detail she would have caught in anybody else's copy.</li>
+   </ul>
+   <p style="color:var(--ink-faint);font-size:13px">The other three lies you were sold: Sabine Roux was in the cellar with Teo Brandt and the missing wine. Anton Vellich went to Room 12 at 21:30 to buy chapter nine and was recorded doing it. Ingrid Palme was outside the whole time and said nothing, because she thought somebody else had solved her problem for her.</p>`;
+
+/* =====================================================================
+   TABLE MODE — one voice, four phones, the file split between them
+   ===================================================================== */
+const SEATS={
+  detective:{n:`Detective`, sub:`The voice`, em:`🎙`, col:'#d7a54a',
+    blurb:`You hold the mic and you do all the talking. This is the phone that goes on the speaker.`},
+  records:{n:`Records Officer`, sub:`The paperwork`, em:`🗂`, col:'#5fa8c7',
+    blurb:`Logs, registers, phone records, the manuscript. Everything with a time printed on it.`},
+  forensics:{n:`Forensics Liaison`, sub:`The lab`, em:`🧪`, col:'#7fd4a8',
+    blurb:`The body, the bloods, the weapon, the fibres. Everything that comes back from a bench.`},
+  scene:{n:`Scene Officer`, sub:`The building`, em:`🔦`, col:'#c98a6b',
+    blurb:`The floor plan and everything physically found in a room. What the lodge itself is holding.`}
+};
+const HOLDER={
+  /* scene — things you find by standing somewhere and looking */
+  body:'scene', tumbler:'scene', deckscene:'scene', boots:'scene', cig:'scene',
+  parka:'scene', laptop:'scene', gloves:'scene', zolppack:'scene',
+  /* records — anything with a time printed on it */
+  notes:'records', keylog:'records', keyregister:'records', powerlog:'records',
+  satlog:'records', publisher:'records', manuscript:'records', priors:'records',
+  /* forensics — anything off a bench */
+  medreport:'forensics', tox:'forensics', weight:'forensics', glovefrag:'forensics',
+  cigdna:'forensics', parkalab:'forensics', decanter:'forensics'
+};
+const FOLDER_ORDER={
+  scene:['body','tumbler','deckscene','boots','cig','parka','laptop','gloves','zolppack'],
+  records:['notes','keylog','keyregister','powerlog','satlog','publisher','priors','manuscript'],
+  forensics:['medreport','tox','decanter','cigdna','weight','glovefrag','parkalab']
+};
+const T={ seat:'solo', roster:{records:false,forensics:false,scene:false} };
+const held = id => (T.seat==='solo') ? null : (T.roster[HOLDER[id]] ? HOLDER[id] : null);
+const ORDERS={
+  records:e=>`Detective — that one's paperwork, and your Records officer is holding it. ${e}. Have them read it out word for word; don't let them summarise.`,
+  forensics:e=>`Your Forensics liaison has that one in front of them, Detective. ${e}. Get all of it read to you.`,
+  scene:e=>`That's with your Scene officer. ${e}. Ask them for it.`
+};
+/* results come back to the officer, not over an open channel — that is the whole mechanic */
+const HANDOFF={
+  records:e=>`Control to the lodge. That's in, Detective, and it runs to pages — I've routed it to your Records officer rather than read it out over an open channel. ${e}. Ask them for it.`,
+  forensics:e=>`Detective, the bench has come back. I'm not putting a forensic result over an open channel in a building full of suspects — it's gone to your Forensics liaison. ${e}. Have them read you every word.`,
+  scene:e=>`That's gone to your Scene officer, Detective. ${e}. Ask them to read it to you.`
+};
+
+/* ---------- local per-phone memory (a terminal is not the game state) ---------- */
+function lsGet(k,d){ try{ const v=localStorage.getItem('aurora_'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem('aurora_'+k, JSON.stringify(v)); }catch(e){} }
+
+/* ---------- seat picker ---------- */
+function seatModal(){
+  const seat=k=>`<button class="seatBtn" data-seat="${k}"><span class="em">${SEATS[k].em}</span>
+    <span><b>${SEATS[k].n} <span style="color:var(--ink-faint);font-weight:400">— ${SEATS[k].sub}</span></b>
+    <small>${SEATS[k].blurb}</small></span></button>`;
+  openModal(`
+   <div class="kicker">Case 24-0117 · Aurora Lodge</div><h2>Who's holding this phone?</h2>
+   <p>Playing on your own? Take the whole file. Playing at a table, everyone opens this same link on their own phone and takes a different seat — <b class="hi">the file is split between you, and nobody can see all of it</b>. One person is the Detective; that phone does all the talking, so put it on the speaker.</p>
+   <div class="seatGrid">
+     <button class="seatBtn" data-seat="solo"><span class="em">🕯</span><span><b>Play on your own</b>
+       <small>The whole case file, the mic, and six hours. Nothing is held back.</small></span></button>
+     ${seat('detective')}${seat('records')}${seat('forensics')}${seat('scene')}
+   </div>
+   <p style="font-size:12.5px;color:var(--ink-faint);margin-top:12px">Two or three players works fine — any seat nobody takes stays with the Detective.</p>`);
+  el('modalBox').querySelectorAll('[data-seat]').forEach(n=>n.onclick=()=>{
+    const k=n.dataset.seat;
+    try{ sessionStorage.setItem('aurora_seat',k); }catch(e){}
+    if(k==='solo'){ T.seat='solo'; closeModal(); introModal(); }
+    else if(k==='detective'){ T.seat='detective'; rosterModal(); }
+    else { T.seat=k; closeModal(); openTerminal(k); }
+  });
+}
+function rosterModal(){
+  const row=k=>`<button class="seatBtn ${T.roster[k]?'sel':''}" data-r="${k}"><span class="em">${SEATS[k].em}</span>
+    <span><b>${SEATS[k].n}</b><small>${SEATS[k].blurb}</small></span>
+    <span class="holdChip" style="color:${T.roster[k]?'var(--brass)':'var(--ink-faint)'};align-self:center">${T.roster[k]?'at the table':'not taken'}</span></button>`;
+  openModal(`
+   <div class="kicker">Detective · the voice</div><h2>Who else is at the table?</h2>
+   <p>Tap every seat that has somebody in it. Whatever they're holding will <b class="hi">not appear on your screen</b> — Control will tell you who has it and you'll have to ask them out loud. Any seat nobody takes stays with you.</p>
+   <div class="seatGrid">${row('records')}${row('forensics')}${row('scene')}</div>
+   <div class="btnRow"><button class="btn primary" id="rGo">That's the table — begin</button>
+   <button class="btn" id="rBack">Back</button></div>`);
+  el('modalBox').querySelectorAll('[data-r]').forEach(n=>n.onclick=()=>{ T.roster[n.dataset.r]=!T.roster[n.dataset.r]; rosterModal(); });
+  el('rBack').onclick=seatModal;
+  el('rGo').onclick=()=>{
+    try{ sessionStorage.setItem('aurora_roster',JSON.stringify(T.roster)); }catch(e){}
+    closeModal(); paintRoster(); introModal();
+  };
+}
+function paintRoster(){
+  const on=Object.keys(T.roster).filter(k=>T.roster[k]);
+  if(!on.length) return;
+  const bar=document.createElement('div');
+  bar.className='rosterBar';
+  bar.innerHTML=`<span class="chip" style="border-color:var(--brass-dim);color:var(--brass)">AT THE TABLE</span>`+
+    on.map(k=>`<span class="chip" style="border-color:${SEATS[k].col};color:${SEATS[k].col}">${SEATS[k].em} ${SEATS[k].n}</span>`).join('');
+  el('caseBody').before(bar);
+}
+
+/* ---------- the specialist terminals ---------- */
+let tTab='docs';
+function openTerminal(seat){
+  document.getElementById('app').style.display='none';
+  el('terminal').classList.remove('hidden');
+  el('terminal').style.setProperty('--seat',SEATS[seat].col);
+  renderTerminal();
+}
+function docCard(id, seat, openMap){
+  const e=EVI[id], isOpen=!!openMap[id];
+  return `<div class="doc ${isOpen?'open':''}">
+    <button class="dhead" data-open="${id}">
+      <span class="dico">${ico(e.ico)}</span>
+      <span class="dt"><b>${e.n}</b><span>${e.src}</span></span>
+      <span class="dstate">${isOpen?'read out':'sealed'}</span>
+    </button>
+    ${isOpen?`<div class="dbody">
+      <div class="readcue">▸ Read this aloud — don't paraphrase it</div>
+      <div class="dtext ${e.mono?'mono':''}">${e.d}</div>
+      <div class="dtag">${e.tag}</div>
+    </div>`:`<div class="dbody"><button class="sealBtn" data-open="${id}">Open when the Detective calls for it</button></div>`}
+  </div>`;
+}
+function renderTerminal(){
+  const seat=T.seat, S_=SEATS[seat];
+  const openMap=lsGet('open_'+seat,{}), demands=lsGet('demands_'+seat,[]), notes=lsGet('notes_'+seat,'');
+  const tab=(k,l)=>`<button class="${tTab===k?'on':''}" data-t="${k}">${l}</button>`;
+  let body='';
+  if(tTab==='docs'){
+    body=`<div class="tOrders"><h3>Your standing orders</h3>
+      <p>You are holding <b>${FOLDER_ORDER[seat].length} documents</b> the Detective cannot see. When Control names one of them over the radio, or the Detective asks you for it, <b>open it and read it out loud</b> — all of it, exactly as written. Details they skip are details they lose.</p>
+      <p style="color:var(--ink-faint);font-size:13px">Don't read ahead. Half the game is finding out at the same moment everyone else does.</p></div>
+      ${FOLDER_ORDER[seat].map(id=>docCard(id,seat,openMap)).join('')}`;
+  }
+  else if(tTab==='demands'){
+    const left=3-demands.length;
+    body=`<div class="tOrders"><h3>Three demands</h3>
+      <p>You get <b>three questions</b> the Detective is obliged to ask, in your words, out loud. Spend them well — a demand is worth more after somebody has already lied to you.</p>
+      <p style="color:var(--seat);font-family:var(--mono);font-size:11px;letter-spacing:.1em">${left} REMAINING</p></div>
+      ${left>0?`<div class="demand">
+        <textarea id="dNew" placeholder="e.g. Ask Sabine why her handwriting is on both sides of the key register."></textarea>
+        <button class="btn primary" id="dSpend" style="margin-top:9px;width:100%">Spend a demand</button></div>`:
+        `<div class="emptyNote">All three spent. You're a witness from here.</div>`}
+      ${demands.map((d,i)=>`<div class="spent"><i>Demand ${i+1}</i>${d}</div>`).join('')}`;
+  }
+  else if(tTab==='notes'){
+    body=`<div class="tOrders"><h3>Your notebook</h3>
+      <p>Private to this phone. Times, names, anything that stops matching.</p></div>
+      <textarea id="tNotes" placeholder="22:31 — master 3 opens room 12…">${notes.replace(/</g,'&lt;')}</textarea>`;
+  }
+  else if(tTab==='board'){
+    body=`<div class="tOrders"><h3>The table</h3>
+      <p><b>Elias Kovar</b>, 54, investigative journalist, found at 23:52 at the foot of the north tower stairwell. The pass is shut. Relief reaches the lodge at <b>06:10</b> and the case stops being yours.</p>
+      <p style="color:var(--ink-faint);font-size:13px">Everyone in the building had four days of him asking questions.</p></div>
+      <div class="mapWrap" style="margin-bottom:14px">${mapSVG(true)}</div>
+      ${Object.keys(PEOPLE).map(k=>`<div class="boardWho">${portrait(k)}
+        <div><b>${PEOPLE[k].name}</b><span class="rl">${PEOPLE[k].role}</span>
+        <p>Found in the ${LOCS[PEOPLE[k].at].name.toLowerCase()}.</p></div></div>`).join('')}
+      <div class="doc ${lsGet('solved_'+seat,false)?'open':''}" style="margin-top:14px">
+        <button class="dhead" data-solved="1"><span class="dico">🔒</span>
+        <span class="dt"><b>What actually happened</b><span>Sealed — open only after the arrest</span></span>
+        <span class="dstate">${lsGet('solved_'+seat,false)?'unsealed':'sealed'}</span></button>
+        ${lsGet('solved_'+seat,false)?`<div class="dbody"><div class="dtext" style="font-size:15px">${SOLVED_HTML}</div></div>`:''}
+      </div>`;
+  }
+  el('terminal').innerHTML=`
+    <div class="tHead"><span class="seal">${S_.em}</span>
+      <span style="flex:1"><b>${S_.n}</b><span>Case 24-0117 · ${S_.sub}</span></span>
+      <button class="iconbtn" id="tSwap" title="Change seat">⇄</button></div>
+    <div class="tWrap">
+      <div class="tTabs">${tab('docs','Documents')}${tab('demands','Demands')}${tab('notes','Notebook')}${tab('board','The table')}</div>
+      ${body}
+    </div>`;
+  el('tSwap').onclick=()=>{ el('terminal').classList.add('hidden'); document.getElementById('app').style.display=''; seatModal(); };
+  el('terminal').querySelectorAll('[data-t]').forEach(n=>n.onclick=()=>{ tTab=n.dataset.t; renderTerminal(); });
+  el('terminal').querySelectorAll('[data-open]').forEach(n=>n.onclick=()=>{
+    const m=lsGet('open_'+seat,{}); m[n.dataset.open]=!m[n.dataset.open]; lsSet('open_'+seat,m); renderTerminal();
+  });
+  const sv=el('terminal').querySelector('[data-solved]');
+  if(sv) sv.onclick=()=>{ lsSet('solved_'+seat,!lsGet('solved_'+seat,false)); renderTerminal(); };
+  const dn=el('dNew'), db=el('dSpend');
+  if(db) db.onclick=()=>{
+    const v=(dn.value||'').trim(); if(!v) { dn.focus(); return; }
+    const d=lsGet('demands_'+seat,[]); d.push(v); lsSet('demands_'+seat,d); renderTerminal();
+  };
+  const nt=el('tNotes');
+  if(nt) nt.oninput=()=>lsSet('notes_'+seat,nt.value);
+  window.scrollTo(0,0);
+}
 
 /* =====================================================================
    BOOT
@@ -1960,6 +2273,8 @@ window.addEventListener('resize',()=>{
   else if(!document.querySelector('.pane.show')) focusPane('paneScene');
 });
 paintBar(); renderScene(); renderTalk(); renderCase();
-introModal();
+let _seat=null; try{ _seat=sessionStorage.getItem('aurora_seat'); }catch(e){}
+if(_seat && SEATS[_seat] && _seat!=='detective'){ T.seat=_seat; openTerminal(_seat); }
+else seatModal();
 </script>
 </body></html>
